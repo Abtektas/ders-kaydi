@@ -1,0 +1,106 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Collect embedded files
+        shell: pwsh
+        run: build/prepare-payload.ps1
+
+      - name: Build
+        run: dotnet build src/DersKaydi.csproj -c Release -o out/app
+
+      # Only the exe is kept, which proves that it needs nothing beside it.
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out/dist | Out-Null
+          Copy-Item out/app/DersKaydi.exe out/dist/
+          Get-Item out/dist/DersKaydi.exe | Format-List Name, Length
+          Get-FileHash out/dist/DersKaydi.exe -Algorithm SHA256 | Format-List
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: DersKaydi
+          path: out/dist/DersKaydi.exe
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-tools
+          path: |
+            out/download/ffmpeg/*/bin/ffmpeg.exe
+            out/download/ffmpeg/*/bin/ffprobe.exe
+          retention-days: 1
+
+  scan:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: DersKaydi
+          path: out/dist
+
+      - name: Scan with Microsoft Defender
+        shell: pwsh
+        run: |
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "$PWD\out\dist\DersKaydi.exe" -DisableRemediation
+          if ($LASTEXITCODE -ne 0) { throw "Defender exit code $LASTEXITCODE" }
+
+  test:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [Record, Convert, Interrupt]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: DersKaydi
+          path: out/dist
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-tools
+          path: out/tools
+
+      - name: Install a virtual sound card
+        uses: LABSN/sound-ci-helpers@19599c3a177e6420c061a473b5aa63d1bc73c925
+
+      - name: Prepare the desktop
+        shell: powershell
+        run: |
+          Install-WindowsFeature Server-Media-Foundation | Format-List Success, RestartNeeded
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
+      - name: Test the exe
+        shell: powershell
+        run: |
+          $ffmpeg = (Get-ChildItem out/tools -Recurse -Filter ffprobe.exe | Select-Object -First 1).DirectoryName
+          ./tests/e2e.ps1 -Exe out/dist/DersKaydi.exe -FFmpegFolder $ffmpeg -Part ${{ matrix.part }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: test-${{ matrix.part }}
+          path: out/e2e

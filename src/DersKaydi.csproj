@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- .NET Framework 4.8 ships with Windows 10 and 11, so the user installs nothing. -->
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Platforms>x64</Platforms>
+    <Platform>x64</Platform>
+    <PlatformTarget>x64</PlatformTarget>
+    <DebugType>embedded</DebugType>
+    <RootNamespace>DersKaydi</RootNamespace>
+    <AssemblyName>DersKaydi</AssemblyName>
+    <AssemblyTitle>Ders Kaydı</AssemblyTitle>
+    <Product>Ders Kaydı</Product>
+    <Version>1.0.0</Version>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ScreenRecorderLib" Version="7.0.1" />
+    <Resource Include="app.ico" />
+    <EmbeddedResource Include="payload\*" LogicalName="payload/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Target Name="CheckPayload" BeforeTargets="PrepareForBuild" Condition="!Exists('payload\manifest.txt')">
+    <Error Text="Run build\prepare-payload.ps1 first: it collects FFmpeg and the runtime files embedded in the exe." />
+  </Target>
+
+</Project>

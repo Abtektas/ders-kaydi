@@ -1,0 +1,176 @@
+﻿# Drives the finished exe the way a person would, then checks the video files it made.
+# Runs in Windows PowerShell 5.1 on a desktop session with a sound card (CI installs a virtual one).
+# The parts do not depend on each other. CI runs each on its own machine, because one desktop fits one app.
+param(
+    [Parameter(Mandatory)] [string] $Exe,
+    [Parameter(Mandatory)] [string] $FFmpegFolder,
+    [ValidateSet('Record', 'Convert', 'Interrupt')] [string[]] $Part = @('Record', 'Convert', 'Interrupt'),
+    [string] $Out = 'out\e2e')
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+New-Item -ItemType Directory -Force $Out | Out-Null
+$Out = (Resolve-Path $Out).Path
+$ffmpeg = Join-Path $FFmpegFolder 'ffmpeg.exe'
+$ffprobe = Join-Path $FFmpegFolder 'ffprobe.exe'
+$videos = Join-Path ([Environment]::GetFolderPath('MyVideos')) 'Ders Kayıtları'
+$failures = New-Object System.Collections.Generic.List[string]
+
+function Check($name, $ok, $detail) {
+    Write-Host ("{0}  {1}: {2}" -f $(if ($ok) { 'PASS' } else { 'FAIL' }), $name, $detail)
+    if (-not $ok) { $failures.Add($name) }
+}
+function Screenshot($name) {
+    $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $bitmap = New-Object Drawing.Bitmap $b.Width, $b.Height
+    $g = [Drawing.Graphics]::FromImage($bitmap)
+    $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+    $bitmap.Save((Join-Path $Out $name)); $g.Dispose(); $bitmap.Dispose()
+}
+function Find-Element($id, $seconds = 30) {
+    $condition = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::AutomationIdProperty), $id
+    $mine = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $app.Id
+    $until = (Get-Date).AddSeconds($seconds)
+    do {
+        foreach ($window in [Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $mine)) {
+            $found = $window.FindFirst('Descendants', $condition)
+            if ($found -and -not $found.Current.IsOffscreen) { return $found }
+        }
+        if ($app.HasExited) { throw "The app exited with code $($app.ExitCode)" }
+        Start-Sleep -Milliseconds 200
+    } while ((Get-Date) -lt $until)
+    Screenshot "missing-$id.png"
+    throw "'$id' did not appear"
+}
+function Press($id, $seconds = 30) {
+    (Find-Element $id $seconds).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+function Probe($file) { & $ffprobe -v error -show_streams -show_format -count_packets -of json $file | Out-String | ConvertFrom-Json }
+function Get-Videos { @(Get-ChildItem $videos -Filter *.mp4 -ErrorAction SilentlyContinue | Sort-Object LastWriteTime) }
+
+# A lesson-like page: small text to judge sharpness, and a square that flashes together with a beep to judge sync.
+Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
+using System; using System.Drawing; using System.IO; using System.Media; using System.Threading; using System.Windows.Forms;
+public class Lesson : Form {
+    bool lit; int ticks; readonly SoundPlayer beep;
+    public Lesson() {
+        FormBorderStyle = FormBorderStyle.None; WindowState = FormWindowState.Maximized; BackColor = Color.White;
+        DoubleBuffered = true; beep = new SoundPlayer(new MemoryStream(Tone())); beep.Load();
+        var t = new System.Windows.Forms.Timer { Interval = 100 };
+        t.Tick += (s, e) => { ticks++; bool now = ticks % 20 < 2; if (now && !lit) beep.Play(); if (now != lit) { lit = now; Invalidate(new Rectangle(0, 0, 200, 200)); Update(); } };
+        t.Start();
+    }
+    static byte[] Tone() {
+        const int rate = 48000; int n = rate / 5; var m = new MemoryStream(); var w = new BinaryWriter(m);
+        w.Write("RIFF".ToCharArray()); w.Write(36 + n * 2); w.Write("WAVEfmt ".ToCharArray()); w.Write(16); w.Write((short)1); w.Write((short)1);
+        w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16); w.Write("data".ToCharArray()); w.Write(n * 2);
+        for (int i = 0; i < n; i++) w.Write((short)(16000 * Math.Sin(i * 2 * Math.PI * 1000 / rate)));
+        return m.ToArray();
+    }
+    protected override void OnPaint(PaintEventArgs e) {
+        e.Graphics.FillRectangle(lit ? Brushes.Black : Brushes.White, 0, 0, 200, 200);
+        using (var f = new Font("Segoe UI", 11)) for (int i = 0; i < 30; i++)
+            e.Graphics.DrawString("Ders notu " + i + ": ğüşıöç ĞÜŞİÖÇ, f(x) = 3x² + 2x − 7, küçük yazılar okunaklı kalmalı.", f, Brushes.Black, 240, 20 + i * 24);
+    }
+    public static void Open() { var t = new Thread(() => Application.Run(new Lesson())); t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start(); }
+}
+'@
+[Lesson]::Open()
+Start-Sleep 2
+
+Write-Host "Screen: $([Windows.Forms.Screen]::PrimaryScreen.Bounds)"
+$app = Start-Process $Exe -PassThru
+$start = Find-Element 'StartButton' 60
+Start-Sleep 1
+Screenshot 'ui-main.png'
+
+function Start-Lesson { Press 'StartButton'; $null = Find-Element 'StopButton' 60 }
+function Stop-Lesson { Press 'StopButton'; $null = Find-Element 'PlayButton' 120 }
+
+if ($Part -contains 'Record') {
+[Windows.Forms.Cursor]::Position = New-Object Drawing.Point 700, 300
+Start-Lesson
+Start-Sleep 5
+Press 'LaserButton'
+Start-Sleep 2
+Screenshot 'ui-recording.png'
+Start-Sleep 30
+Press 'PauseButton'; Start-Sleep 5; Press 'PauseButton'
+Start-Sleep 8
+Stop-Lesson
+Screenshot 'ui-done.png'
+
+$recording = (Get-Videos)[-1].FullName
+$info = Probe $recording
+$video = $info.streams | Where-Object codec_type -eq 'video'
+$audio = $info.streams | Where-Object codec_type -eq 'audio'
+$seconds = [double]::Parse($info.format.duration, [Globalization.CultureInfo]::InvariantCulture)
+Check 'Size' ("$($video.width)x$($video.height)" -eq '1920x1080') "$($video.width)x$($video.height)"
+$fps = [int]$video.nb_read_packets / $seconds
+Check 'Frame rate' ([Math]::Abs($fps - 60) -lt 1.5) ('{0:0.00} fps' -f $fps)
+Check 'Codec' ($video.codec_name -in 'h264', 'hevc') "$($video.codec_name), $($video.pix_fmt)"
+Check 'Sound' ($audio.codec_name -eq 'aac') "$($audio.codec_name), $($audio.sample_rate) Hz"
+Check 'Pause is left out' ($seconds -gt 40 -and $seconds -lt 52) ('{0:0.0} s' -f $seconds)
+Check 'Nothing left unfinished' (-not (Get-ChildItem $videos -Filter '*tamamlanmad*')) $videos
+Write-Host ('File: {0:0.0} MB for {1:0} s' -f ((Get-Item $recording).Length / 1MB), $seconds)
+
+# --- Sync: when does the square turn black, and when does the beep start? ---
+$flashLog = & $ffmpeg -hide_banner -i $recording -vf 'crop=100:100:40:40,blackdetect=d=0.05:pix_th=0.3' -an -f null - 2>&1 | Out-String
+$flashes = [regex]::Matches($flashLog, 'black_start:([\d.]+)') | ForEach-Object { [double]::Parse($_.Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture) }
+$beepLog = & $ffmpeg -hide_banner -i $recording -vn -af 'silencedetect=n=-35dB:d=0.3' -f null - 2>&1 | Out-String
+$beeps = [regex]::Matches($beepLog, 'silence_end: ([\d.]+)') | ForEach-Object { [double]::Parse($_.Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture) }
+$offsets = @(foreach ($f in $flashes) { $near = $beeps | Sort-Object { [Math]::Abs($_ - $f) } | Select-Object -First 1; if ($null -ne $near) { [Math]::Round(($near - $f) * 1000) } })
+Check 'Beeps recorded' ($beeps.Count -ge 15) "$($beeps.Count) beeps, $($flashes.Count) flashes"
+Check 'Sound in sync' ($offsets.Count -gt 0 -and -not ($offsets | Where-Object { [Math]::Abs($_) -gt 200 })) "beep minus flash, ms: $($offsets -join ' ')"
+
+& $ffmpeg -v error -y -ss 20 -i $recording -frames:v 1 (Join-Path $Out 'frame.png')
+}
+
+# --- Convert through the interface, there and back ---
+if ($Part -contains 'Convert') {
+Start-Lesson; Start-Sleep 10; Stop-Lesson
+$original = Probe (Get-Videos)[-1].FullName
+$codec = ($original.streams | Where-Object codec_type -eq 'video').codec_name
+$seconds = [double]::Parse($original.format.duration, [Globalization.CultureInfo]::InvariantCulture)
+function Convert-Last($expected) {
+    $before = (Get-Videos).Count
+    (Find-Element 'ConvertButton').SetFocus()
+    [Windows.Forms.SendKeys]::SendWait(' ')
+    Start-Sleep 4
+    [Windows.Forms.SendKeys]::SendWait('{ENTER}')      # the file picker already names the last video
+    Start-Sleep 4
+    Screenshot "ui-convert-$expected.png"
+    [Windows.Forms.SendKeys]::SendWait('{ENTER}')      # "Evet"
+    Start-Sleep 3
+    Screenshot "ui-converting-$expected.png"
+    $null = Find-Element 'PlayButton' 900
+    $after = Get-Videos
+    $file = $after[-1].FullName
+    $converted = Probe $file
+    $stream = $converted.streams | Where-Object codec_type -eq 'video'
+    $length = [double]::Parse($converted.format.duration, [Globalization.CultureInfo]::InvariantCulture)
+    Check "Convert to $expected" ($after.Count -eq $before + 1 -and $stream.codec_name -eq $expected -and [Math]::Abs($length - $seconds) -lt 0.5) `
+        ("{0}, {1}, {2:0.0} s, {3:0.0} MB" -f $stream.codec_name, $stream.codec_tag_string, $length, ((Get-Item $file).Length / 1MB))
+}
+Convert-Last $(if ($codec -eq 'hevc') { 'h264' } else { 'hevc' })
+Convert-Last $codec
+}
+
+# --- An interrupted lesson must survive ---
+if ($Part -contains 'Interrupt') {
+$count = (Get-Videos).Count
+Start-Lesson
+Start-Sleep 12
+Stop-Process -Id $app.Id -Force
+Start-Sleep 2
+Check 'Interrupted file is kept' (@(Get-ChildItem $videos -Filter '*tamamlanmad*').Count -eq 1) 'killed after 12 s'
+$app = Start-Process $Exe -PassThru
+$null = Find-Element 'PlayButton' 60
+$repaired = Probe (Get-Videos)[-1].FullName
+$length = [double]::Parse($repaired.format.duration, [Globalization.CultureInfo]::InvariantCulture)
+Check 'Interrupted lesson is repaired' ((Get-Videos).Count -eq $count + 1 -and $length -gt 6) ('{0:0.0} s' -f $length)
+}
+
+$null = $app.CloseMainWindow()
+Check 'Closes cleanly' ($app.WaitForExit(10000)) 'main window closed'
+
+if ($failures.Count) { throw "Failed: $($failures -join ', ')" }

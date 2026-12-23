@@ -1,0 +1,53 @@
+<Window x:Class="DersKaydi.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Ders Kaydı" Icon="app.ico" Width="460" SizeToContent="Height" ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen" Background="White" Foreground="{StaticResource Ink}"
+        FontFamily="Segoe UI" FontSize="17">
+    <StackPanel Margin="28,24">
+        <StackPanel x:Name="Choices">
+            <StackPanel x:Name="DisplayPanel" Margin="0,0,0,18">
+                <TextBlock Text="Kaydedilecek ekran" Margin="0,0,0,6" />
+                <ComboBox x:Name="DisplayList" DisplayMemberPath="FriendlyName" Padding="10,8" FontSize="15"
+                          AutomationProperties.Name="Kaydedilecek ekran" />
+            </StackPanel>
+
+            <CheckBox x:Name="MicrophoneSwitch" Style="{StaticResource Switch}" IsChecked="True" Content="Mikrofon" />
+            <ComboBox x:Name="MicrophoneList" DisplayMemberPath="FriendlyName" Margin="0,8,0,0" Padding="10,8" FontSize="15"
+                      AutomationProperties.Name="Kullanılacak mikrofon"
+                      IsEnabled="{Binding IsChecked, ElementName=MicrophoneSwitch}" />
+            <TextBlock x:Name="NoMicrophone" Visibility="Collapsed" Margin="0,4,0,0" FontSize="14"
+                       Foreground="{StaticResource Muted}" Text="Takılı mikrofon bulunamadı." />
+
+            <CheckBox x:Name="SystemSoundSwitch" Style="{StaticResource Switch}" IsChecked="True" Margin="0,18,0,0"
+                      Content="Bilgisayarın sesi" />
+            <CheckBox x:Name="LaserSwitch" Style="{StaticResource Switch}" Margin="0,18,0,0" Content="Lazer işaretçi" />
+        </StackPanel>
+
+        <Button x:Name="StartButton" Content="Kaydı başlat" Click="StartRecording" Margin="0,26,0,0" Padding="16,16"
+                FontSize="21" FontWeight="SemiBold" IsDefault="True"
+                Background="{StaticResource Record}" BorderBrush="{StaticResource Record}" Foreground="White" />
+
+        <StackPanel x:Name="BusyPanel" Visibility="Collapsed" Margin="0,18,0,0">
+            <TextBlock x:Name="BusyText" TextWrapping="Wrap" />
+            <ProgressBar x:Name="BusyProgress" Height="10" Maximum="1" Margin="0,8,0,0"
+                         AutomationProperties.Name="İlerleme" />
+            <Button x:Name="CancelButton" Content="Vazgeç" Click="CancelConversion" Margin="0,10,0,0" HorizontalAlignment="Right" />
+        </StackPanel>
+
+        <StackPanel x:Name="ResultPanel" Visibility="Collapsed" Margin="0,18,0,0">
+            <TextBlock x:Name="ResultText" TextWrapping="Wrap" />
+            <Button x:Name="PlayButton" Content="Videoyu izle" Click="PlayResult" Margin="0,10,0,0" />
+        </StackPanel>
+
+        <Grid Margin="0,18,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+            <Button x:Name="FolderButton" Content="Kayıtlarım" Click="OpenFolder" />
+            <Button x:Name="ConvertButton" Grid.Column="2" Content="Video dönüştür" Click="Convert" />
+        </Grid>
+    </StackPanel>
+</Window>
