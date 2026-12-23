@@ -118,15 +118,14 @@ $video = $info.streams | Where-Object codec_type -eq 'video'
 $audio = $info.streams | Where-Object codec_type -eq 'audio'
 $seconds = [double]::Parse($info.format.duration, [Globalization.CultureInfo]::InvariantCulture)
 Check 'Size' ("$($video.width)x$($video.height)" -eq '1920x1080') "$($video.width)x$($video.height)"
-$fps = [int]$video.nb_read_packets / $seconds
-# Without a graphics card, Windows draws, scales and encodes on the processor and cannot reach 60.
-$gpu = @(Get-CimInstance Win32_VideoController | Where-Object { $_.Name -notmatch 'Basic|Hyper-V|Remote' }).Count -gt 0
-if ($gpu) { Check 'Frame rate' ([Math]::Abs($fps - 60) -lt 1.5) ('{0:0.00} fps' -f $fps) }
-else { Write-Host ('NOT TESTED  Frame rate: {0:0.00} fps on a machine without a graphics card' -f $fps) }
+$fps = [int]$video.nb_read_packets / [double]::Parse($video.duration, [Globalization.CultureInfo]::InvariantCulture)
+Check 'Frame rate' ([Math]::Abs($fps - 60) -lt 0.1) ('{0:0.00} fps' -f $fps)
+$soundSeconds = [double]::Parse($audio.duration, [Globalization.CultureInfo]::InvariantCulture)
+Check 'Picture and sound equally long' ([Math]::Abs($soundSeconds - [double]::Parse($video.duration, [Globalization.CultureInfo]::InvariantCulture)) -lt 0.6) ('sound {0:0.0} s, picture {1} s' -f $soundSeconds, $video.duration)
 Check 'Codec' ($video.codec_name -in 'h264', 'hevc') "$($video.codec_name), $($video.pix_fmt)"
 Check 'Sound' ($audio.codec_name -eq 'aac') "$($audio.codec_name), $($audio.sample_rate) Hz"
 Check 'Pause is left out' ($seconds -gt 40 -and $seconds -lt 52) ('{0:0.0} s' -f $seconds)
-Check 'Nothing left unfinished' (-not (Get-ChildItem $videos -Filter '*tamamlanmad*')) $videos
+Check 'Nothing left unfinished' (-not (Get-ChildItem $videos -Directory)) $videos
 Write-Host ('File: {0:0.0} MB for {1:0} s' -f ((Get-Item $recording).Length / 1MB), $seconds)
 
 # --- Sync: when does the square turn black, and when does the beep start? ---
@@ -138,8 +137,8 @@ $beepLog = & $ffmpeg -hide_banner -i $recording -vn -af 'silencedetect=n=-35dB:d
 $ErrorActionPreference = 'Stop'
 $beeps = [regex]::Matches($beepLog, 'silence_end: ([\d.]+)') | ForEach-Object { [double]::Parse($_.Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture) }
 $offsets = @(foreach ($f in $flashes) { $near = $beeps | Sort-Object { [Math]::Abs($_ - $f) } | Select-Object -First 1; if ($null -ne $near) { [Math]::Round(($near - $f) * 1000) } })
-Check 'Beeps recorded' ($beeps.Count -ge 15) "$($beeps.Count) beeps, $($flashes.Count) flashes"
-Check 'Sound in sync' ($offsets.Count -gt 0 -and -not ($offsets | Where-Object { [Math]::Abs($_) -gt 200 })) "beep minus flash, ms: $($offsets -join ' ')"
+Check 'Beeps recorded' ($beeps.Count -ge 15 -and $flashes.Count -ge 15) "$($beeps.Count) beeps, $($flashes.Count) flashes"
+Check 'Sound in sync' ($offsets.Count -gt 0 -and -not ($offsets | Where-Object { [Math]::Abs($_) -gt 120 })) "beep minus flash, ms: $($offsets -join ' ')"
 
 & $ffmpeg -v error -y -ss 20 -i $recording -frames:v 1 (Join-Path $Out 'frame.png')
 Copy-Item $recording (Join-Path $Out 'recording.mp4')
@@ -183,7 +182,8 @@ Start-Lesson
 Start-Sleep 20
 Stop-Process -Id $app.Id -Force
 Start-Sleep 2
-Check 'Interrupted file is kept' (@(Get-ChildItem $videos -Filter '*tamamlanmad*').Count -eq 1) 'killed after 20 s'
+Check 'FFmpeg ends with the app' (-not (Get-Process ffmpeg -ErrorAction SilentlyContinue)) 'no process left'
+Check 'Interrupted file is kept' (@(Get-ChildItem $videos -Directory).Count -eq 1) 'killed after 20 s'
 $app = Start-Process $Exe -PassThru
 $null = Find-Element 'PlayButton' 60
 $repaired = Probe (Get-Videos)[-1].FullName

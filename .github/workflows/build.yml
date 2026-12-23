@@ -16,9 +16,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Collect embedded files
+      - name: Fetch FFmpeg
         shell: pwsh
-        run: build/prepare-payload.ps1
+        run: build/fetch-ffmpeg.ps1
 
       - name: Build
         run: dotnet build src/DersKaydi.csproj -c Release -o out/app
@@ -41,8 +41,8 @@ jobs:
         with:
           name: test-tools
           path: |
-            out/download/ffmpeg/*/bin/ffmpeg.exe
-            out/download/ffmpeg/*/bin/ffprobe.exe
+            out/ffmpeg/*/bin/ffmpeg.exe
+            out/ffmpeg/*/bin/ffprobe.exe
           retention-days: 1
 
   scan:
@@ -90,7 +90,6 @@ jobs:
       - name: Prepare the desktop
         shell: powershell
         run: |
-          Install-WindowsFeature Server-Media-Foundation | Format-List Success, RestartNeeded
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
 
       - name: Test the exe

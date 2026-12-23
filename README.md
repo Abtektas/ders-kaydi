@@ -12,10 +12,10 @@ Videos are saved in `Videos\Ders Kayıtları`.
 
 ## Build
 
-On Windows with Visual Studio 2022 and the .NET SDK:
+On Windows with the .NET SDK:
 
 ```powershell
-build/prepare-payload.ps1
+build/fetch-ffmpeg.ps1
 dotnet build src/DersKaydi.csproj -c Release -o out/app
 ```
 
@@ -24,5 +24,4 @@ dotnet build src/DersKaydi.csproj -c Release -o out/app
 ## Third-party software in the exe
 
 - [FFmpeg](https://ffmpeg.org) with x264 and x265, unmodified [gyan.dev build](https://github.com/GyanD/codexffmpeg/releases), run as a separate program, GPL v3
-- [ScreenRecorderLib](https://github.com/sskodje/ScreenRecorderLib), MIT
-- Microsoft Visual C++ runtime
+- [NAudio](https://github.com/naudio/NAudio), MIT

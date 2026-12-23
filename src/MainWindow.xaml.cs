@@ -7,20 +7,16 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using Microsoft.Win32;
-using ScreenRecorderLib;
 
 namespace DersKaydi;
 
 public partial class MainWindow : Window
 {
-    // A recording keeps this ending until it is finished, so an interrupted lesson is easy to spot and repair.
-    private const string UnfinishedSuffix = " (tamamlanmadı).mp4";
     private const long LowDiskSpace = 5L * 1024 * 1024 * 1024;
 
     private static readonly string Folder =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Ders Kayıtları");
 
-    private RecordingBar? _bar;
     private CancellationTokenSource? _conversion;
     private bool _busy;
     private bool _closeWhenIdle;
@@ -32,7 +28,8 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             RefreshDevices();
-            await RepairUnfinishedAsync();
+            _ = Encoder.FindBestAsync();
+            await RepairInterruptedAsync();
         };
         // Picks up a microphone or projector that was plugged in while the window was in the background.
         Activated += (_, _) =>
@@ -63,28 +60,28 @@ public partial class MainWindow : Window
 
     private void RefreshDevices()
     {
-        var displays = LessonRecorder.Displays();
-        string? display = (DisplayList.SelectedItem as RecordableDisplay)?.DeviceName
-                          ?? DisplayRecordingSource.MainMonitor?.DeviceName;
+        var displays = Display.All();
+        string? display = (DisplayList.SelectedItem as Display)?.DeviceName;
         DisplayList.ItemsSource = displays;
-        DisplayList.SelectedItem = displays.FirstOrDefault(d => d.DeviceName == display) ?? displays.FirstOrDefault();
+        DisplayList.SelectedItem = displays.FirstOrDefault(d => d.DeviceName == display)
+                                   ?? displays.FirstOrDefault(d => d.IsMain) ?? displays.FirstOrDefault();
         DisplayPanel.Visibility = displays.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
 
-        var microphones = LessonRecorder.Microphones();
-        string? microphone = (MicrophoneList.SelectedItem as RecordableAudioCaptureDevice)?.DeviceName;
+        var microphones = Microphone.All();
+        string? microphone = (MicrophoneList.SelectedItem as Microphone)?.Id;
         MicrophoneList.ItemsSource = microphones;
         MicrophoneList.SelectedItem =
-            microphones.FirstOrDefault(m => m.DeviceName == microphone) ?? microphones.FirstOrDefault();
+            microphones.FirstOrDefault(m => m.Id == microphone) ?? microphones.FirstOrDefault();
         bool any = microphones.Count > 0;
         MicrophoneSwitch.IsEnabled = any;
         MicrophoneList.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
         NoMicrophone.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private void StartRecording(object sender, RoutedEventArgs e)
+    private async void StartRecording(object sender, RoutedEventArgs e)
     {
         RefreshDevices();
-        if (DisplayList.SelectedItem is not RecordableDisplay display)
+        if (DisplayList.SelectedItem is not Display display)
         {
             App.ShowError("Kayıt başlatılamadı.", "Kaydedilecek ekran bulunamadı.");
             return;
@@ -96,79 +93,55 @@ public partial class MainWindow : Window
                 MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
 
-        var microphone = MicrophoneSwitch.IsChecked == true
-            ? MicrophoneList.SelectedItem as RecordableAudioCaptureDevice
-            : null;
-        string recording = Path.Combine(Folder, $"Ders {DateTime.Now:yyyy-MM-dd HH.mm.ss}{UnfinishedSuffix}");
-
+        var microphone = MicrophoneSwitch.IsChecked == true ? MicrophoneList.SelectedItem as Microphone : null;
         SetBusy("Kayıt başlıyor…");
-        LessonRecorder recorder;
+        // Out of the way before the first picture is taken.
+        WindowState = WindowState.Minimized;
+        var folder = RecordingFolder.Create(Folder);
+        var recorder = new LessonRecorder(folder, display, microphone?.Id, SystemSoundSwitch.IsChecked == true);
+        Native.KeepAwake(true);
         try
         {
-            recorder = new LessonRecorder(new RecordingRequest
-            {
-                Path = recording,
-                DisplayName = display.DeviceName,
-                MicrophoneId = microphone?.DeviceName,
-                SystemSound = SystemSoundSwitch.IsChecked == true,
-            });
-            recorder.Started += () =>
-            {
-                Hide();
-                _bar = new RecordingBar(recorder, microphone != null, LaserSwitch.IsChecked == true);
-                _bar.Show();
-            };
-            recorder.Completed += async () =>
-            {
-                RecordingEnded();
-                await FinishAsync(recording);
-            };
-            recorder.Failed += async error =>
-            {
-                bool wasRecording = _bar != null;
-                RecordingEnded();
-                App.ShowError(wasRecording
-                    ? "Kayıt beklenmedik şekilde durdu. O ana kadarki bölüm kurtarılacak."
-                    : "Kayıt başlatılamadı.", error);
-                if (wasRecording)
-                    await FinishAsync(recording);
-                else
-                    File.Delete(recording);
-            };
-            Native.KeepAwake(true);
-            recorder.Start();
+            await recorder.StartAsync();
         }
         catch (Exception ex)
         {
-            RecordingEnded();
+            recorder.Dispose();
+            folder.Delete();
+            Native.KeepAwake(false);
+            SetIdle();
+            WindowState = WindowState.Normal;
             App.ShowError("Kayıt başlatılamadı.", ex.Message);
+            return;
         }
+
+        Hide();
+        var bar = new RecordingBar(recorder, microphone != null, LaserSwitch.IsChecked == true);
+        bar.StopRequested += async () =>
+        {
+            await recorder.PauseAsync();
+            recorder.Dispose();
+            Native.KeepAwake(false);
+            bar.Finish();
+            Show();
+            WindowState = WindowState.Normal;
+            Activate();
+            await FinishAsync(folder);
+        };
+        bar.Show();
     }
 
-    private void RecordingEnded()
+    private async Task FinishAsync(RecordingFolder folder)
     {
-        Native.KeepAwake(false);
-        _bar?.Finish();
-        _bar = null;
-        SetIdle();
-        Show();
-        Activate();
-    }
-
-    private async Task FinishAsync(string recording)
-    {
-        string output = FreeName(recording.Substring(0, recording.Length - UnfinishedSuffix.Length));
         SetBusy("Video hazırlanıyor…");
         try
         {
-            await VideoTools.FinishAsync(recording, output);
-            File.Delete(recording);
-            ShowResult(output, "Video hazır");
+            ShowResult(await folder.FinishAsync(), "Video hazır");
         }
         catch (Exception ex)
         {
-            // The unfinished file stays where it is: it is playable and is tried again on the next start.
-            App.ShowError($"Video tamamlanamadı, ama kayıt duruyor:\n{recording}", ex.Message);
+            // The parts stay where they are and are tried again on the next start.
+            App.ShowError("Video tamamlanamadı, ama kayıt silinmedi. Programı yeniden açınca tekrar denenecek.", ex.Message);
         }
         finally
         {
@@ -176,12 +149,10 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task RepairUnfinishedAsync()
+    private async Task RepairInterruptedAsync()
     {
-        if (!Directory.Exists(Folder))
-            return;
-        foreach (string recording in Directory.GetFiles(Folder, "*" + UnfinishedSuffix))
-            await FinishAsync(recording);
+        foreach (var folder in RecordingFolder.Interrupted(Folder).ToList())
+            await FinishAsync(folder);
     }
 
     private async void Convert(object sender, RoutedEventArgs e)
@@ -200,7 +171,8 @@ public partial class MainWindow : Window
         SetBusy("Video inceleniyor…");
         try
         {
-            var info = await VideoTools.InspectAsync(input);
+            var info = await FFmpeg.InspectAsync(input)
+                       ?? throw new InvalidDataException("Bu dosya okunabilir bir video değil.");
             bool toH265 = !info.IsH265;
             string question = toH265
                 ? "Bu video H.264 biçiminde.\n\nDaha az yer kaplayan H.265 kopyası hazırlansın mı?"
@@ -209,12 +181,12 @@ public partial class MainWindow : Window
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 
-            string output = FreeName(Path.Combine(Path.GetDirectoryName(input)!,
+            string output = RecordingFolder.FreeName(Path.Combine(Path.GetDirectoryName(input)!,
                 Path.GetFileNameWithoutExtension(input) + (toH265 ? " H265" : " H264")));
             _conversion = new CancellationTokenSource();
             SetBusy("Video dönüştürülüyor…", canCancel: true);
             Native.KeepAwake(true);
-            await VideoTools.ConvertAsync(input, toH265, output, info.Duration,
+            await FFmpeg.ConvertAsync(input, toH265, output, info.Duration,
                 new Progress<double>(value =>
                 {
                     BusyProgress.IsIndeterminate = false;
@@ -291,13 +263,5 @@ public partial class MainWindow : Window
         BusyPanel.Visibility = Visibility.Collapsed;
         if (_closeWhenIdle)
             Close();
-    }
-
-    private static string FreeName(string pathWithoutExtension)
-    {
-        string path = pathWithoutExtension + ".mp4";
-        for (int i = 2; File.Exists(path); i++)
-            path = $"{pathWithoutExtension} ({i}).mp4";
-        return path;
     }
 }

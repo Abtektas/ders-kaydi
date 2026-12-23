@@ -1,4 +1,6 @@
 using System;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace DersKaydi;
@@ -37,16 +39,32 @@ internal static class Native
         public int Left, Top, Right, Bottom;
     }
 
+    // JOBOBJECT_EXTENDED_LIMIT_INFORMATION. Only the flags are used.
     [StructLayout(LayoutKind.Sequential)]
-    private struct MftRegisterTypeInfo
+    private struct JobLimits
     {
-        public Guid MajorType;
-        public Guid Subtype;
+        public long PerProcessUserTimeLimit, PerJobUserTimeLimit;
+        public uint LimitFlags;
+        public UIntPtr MinimumWorkingSetSize, MaximumWorkingSetSize;
+        public uint ActiveProcessLimit;
+        public UIntPtr Affinity;
+        public uint PriorityClass, SchedulingClass;
+        public ulong ReadOperations, WriteOperations, OtherOperations, ReadBytes, WriteBytes, OtherBytes;
+        public UIntPtr ProcessMemoryLimit, JobMemoryLimit, PeakProcessMemoryUsed, PeakJobMemoryUsed;
     }
 
+    private static readonly IntPtr HelperJob = CreateHelperJob();
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CreateJobObject(IntPtr security, string? name);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    public static extern bool SetDllDirectory(string path);
+    private static extern bool SetInformationJobObject(IntPtr job, int kind, ref JobLimits limits, uint size);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -81,10 +99,6 @@ internal static class Native
     [DllImport("kernel32.dll")]
     private static extern uint SetThreadExecutionState(uint state);
 
-    [DllImport("mfplat.dll")]
-    private static extern int MFTEnumEx(Guid category, uint flags, IntPtr inputType,
-        ref MftRegisterTypeInfo outputType, out IntPtr activates, out uint count);
-
     public static void MakeClickThrough(IntPtr window) =>
         SetWindowLong(window, GWL_EXSTYLE,
             GetWindowLong(window, GWL_EXSTYLE) | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
@@ -103,25 +117,17 @@ internal static class Native
     public static void KeepAwake(bool on) =>
         SetThreadExecutionState(on ? ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED : ES_CONTINUOUS);
 
-    /// <summary>
-    /// True when the graphics card can encode H.265. A software encoder does not count: it cannot keep up with
-    /// 1080p at 60 frames per second on an ordinary laptop.
-    /// </summary>
-    public static bool HasHardwareH265Encoder()
-    {
-        const uint hardware = 0x4, sortAndFilter = 0x40;
-        var videoEncoders = new Guid("f79eac7d-e545-4387-bdee-d647d7bde42a");
-        var h265 = new MftRegisterTypeInfo
-        {
-            MajorType = new Guid("73646976-0000-0010-8000-00AA00389B71"),
-            Subtype = new Guid("43564548-0000-0010-8000-00AA00389B71"),
-        };
-        if (MFTEnumEx(videoEncoders, hardware | sortAndFilter, IntPtr.Zero, ref h265, out IntPtr list, out uint count) < 0)
-            return false;
+    /// <summary>Makes Windows end a helper program together with this one, even if this one crashes.</summary>
+    public static void EndWithThisProgram(Process process) => AssignProcessToJobObject(HelperJob, process.Handle);
 
-        for (int i = 0; i < count; i++)
-            Marshal.Release(Marshal.ReadIntPtr(list, i * IntPtr.Size));
-        Marshal.FreeCoTaskMem(list);
-        return count > 0;
+    private static IntPtr CreateHelperJob()
+    {
+        const int extendedLimitInformation = 9;
+        IntPtr job = CreateJobObject(IntPtr.Zero, null);
+        var limits = new JobLimits { LimitFlags = 0x2000 }; // JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        if (job == IntPtr.Zero
+            || !SetInformationJobObject(job, extendedLimitInformation, ref limits, (uint)Marshal.SizeOf<JobLimits>()))
+            throw new Win32Exception();
+        return job;
     }
 }

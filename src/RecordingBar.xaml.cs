@@ -1,6 +1,5 @@
 using System;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -18,14 +17,19 @@ internal partial class RecordingBar : Window
     private const float SilentLevel = 0.0005f;
     private static readonly TimeSpan SilenceBeforeWarning = TimeSpan.FromSeconds(6);
 
+    private static readonly TimeSpan PictureLossBeforeWarning = TimeSpan.FromSeconds(4);
+
     private readonly LessonRecorder _recorder;
     private readonly bool _hasMicrophone;
     private readonly LaserPointer _laser = new();
-    private readonly Stopwatch _elapsed = Stopwatch.StartNew();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(100) };
-    private TimeSpan _lastSound;
+    private DateTime _lastSound = DateTime.UtcNow;
+    private DateTime _lastPicture = DateTime.UtcNow;
+    private bool _paused;
     private bool _stopping;
     private bool _finished;
+
+    public event Action? StopRequested;
 
     public RecordingBar(LessonRecorder recorder, bool hasMicrophone, bool laserOn)
     {
@@ -89,17 +93,25 @@ internal partial class RecordingBar : Window
 
     private void Refresh()
     {
-        TimeSpan now = _elapsed.Elapsed;
-        Clock.Text = now.ToString(now.TotalHours >= 1 ? @"h\:mm\:ss" : @"mm\:ss");
-        if (!_hasMicrophone || !_elapsed.IsRunning)
-            return;
-
-        float level = _recorder.TakeMicrophoneLevel();
+        TimeSpan elapsed = _recorder.Elapsed;
+        Clock.Text = elapsed.ToString(elapsed.TotalHours >= 1 ? @"h\:mm\:ss" : @"mm\:ss");
+        DateTime now = DateTime.UtcNow;
+        float level = _recorder.TakeMicrophonePeak();
         // Loudness is perceived on a curve. The root makes quiet speech visible on the bar.
         MicrophoneLevel.Value = Math.Sqrt(level);
-        if (level > SilentLevel)
+        if (level > SilentLevel || _paused)
             _lastSound = now;
-        SilenceWarning.Visibility = now - _lastSound > SilenceBeforeWarning ? Visibility.Visible : Visibility.Collapsed;
+        if (_recorder.IsCapturing || _paused)
+            _lastPicture = now;
+
+        string? warning =
+            now - _lastPicture > PictureLossBeforeWarning
+                ? "Windows şu an ekranı kaydettirmiyor. Kayıt kendiliğinden devam edecek."
+            : _hasMicrophone && now - _lastSound > SilenceBeforeWarning
+                ? "Mikrofondan ses gelmiyor. Mikrofonun takılı ve açık olduğuna bakın."
+            : null;
+        Warning.Text = warning ?? "";
+        Warning.Visibility = warning == null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void SetLaser(bool on)
@@ -114,21 +126,19 @@ internal partial class RecordingBar : Window
 
     private void ToggleLaser(object sender, RoutedEventArgs e) => SetLaser(!_laser.IsVisible);
 
-    private void TogglePause(object sender, RoutedEventArgs e)
+    private async void TogglePause(object sender, RoutedEventArgs e)
     {
-        if (_elapsed.IsRunning)
-        {
-            _recorder.Pause();
-            _elapsed.Stop();
-        }
-        else
+        _paused = !_paused;
+        PauseButton.Content = _paused ? "Devam et" : "Duraklat";
+        Light.Fill = _paused ? Brushes.Gray : (Brush)FindResource("Record");
+        if (!_paused)
         {
             _recorder.Resume();
-            _elapsed.Start();
-            _lastSound = _elapsed.Elapsed;
+            return;
         }
-        PauseButton.Content = _elapsed.IsRunning ? "Duraklat" : "Devam et";
-        Light.Fill = _elapsed.IsRunning ? (Brush)FindResource("Record") : Brushes.Gray;
+        PauseButton.IsEnabled = false;
+        await _recorder.PauseAsync();
+        PauseButton.IsEnabled = true;
     }
 
     private void Stop(object sender, RoutedEventArgs e) => RequestStop();
@@ -138,9 +148,8 @@ internal partial class RecordingBar : Window
         if (_stopping)
             return;
         _stopping = true;
-        _elapsed.Stop();
         IsEnabled = false;
-        _recorder.Stop();
+        StopRequested?.Invoke();
     }
 
     private void Drag(object sender, MouseButtonEventArgs e) => DragMove();

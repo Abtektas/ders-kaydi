@@ -23,9 +23,8 @@
                 <Button x:Name="StopButton" Content="Kaydı bitir" Click="Stop" FontWeight="SemiBold"
                         Background="{StaticResource Record}" BorderBrush="{StaticResource Record}" Foreground="White" />
             </StackPanel>
-            <TextBlock x:Name="SilenceWarning" Visibility="Collapsed" Margin="0,8,0,0" FontWeight="SemiBold"
-                       Foreground="{StaticResource Record}"
-                       Text="Mikrofondan ses gelmiyor. Mikrofonun takılı ve açık olduğuna bakın." />
+            <TextBlock x:Name="Warning" Visibility="Collapsed" Margin="0,8,0,0" FontWeight="SemiBold"
+                       Foreground="{StaticResource Record}" />
         </StackPanel>
     </Border>
 </Window>

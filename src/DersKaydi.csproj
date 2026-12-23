@@ -23,13 +23,16 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="ScreenRecorderLib" Version="7.0.1" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" GeneratePathProperty="true" />
+    <PackageReference Include="NAudio.Core" Version="2.2.1" GeneratePathProperty="true" />
     <Resource Include="app.ico" />
     <EmbeddedResource Include="payload\*" LogicalName="payload/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(PkgNAudio_Wasapi)/lib/netstandard2.0/NAudio.Wasapi.dll" LogicalName="payload/NAudio.Wasapi.dll" />
+    <EmbeddedResource Include="$(PkgNAudio_Core)/lib/netstandard2.0/NAudio.Core.dll" LogicalName="payload/NAudio.Core.dll" />
   </ItemGroup>
 
-  <Target Name="CheckPayload" BeforeTargets="PrepareForBuild" Condition="!Exists('payload\manifest.txt')">
-    <Error Text="Run build\prepare-payload.ps1 first: it collects FFmpeg and the runtime files embedded in the exe." />
+  <Target Name="CheckPayload" BeforeTargets="PrepareForBuild" Condition="!Exists('payload\ffmpeg.sha256')">
+    <Error Text="Run build\fetch-ffmpeg.ps1 first: it fetches the FFmpeg that is embedded in the exe." />
   </Target>
 
 </Project>
