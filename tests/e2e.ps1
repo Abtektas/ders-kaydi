@@ -125,7 +125,10 @@ $ErrorActionPreference = 'Stop'
 $beeps = [regex]::Matches($beepLog, 'silence_end: ([\d.]+)') | ForEach-Object { [double]::Parse($_.Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture) }
 $offsets = @(foreach ($f in $flashes) { $near = $beeps | Sort-Object { [Math]::Abs($_ - $f) } | Select-Object -First 1; if ($null -ne $near) { [Math]::Round(($near - $f) * 1000) } })
 Check 'Beeps recorded' ($beeps.Count -ge 15 -and $flashes.Count -ge 15) "$($beeps.Count) beeps, $($flashes.Count) flashes"
-Check 'Sound in sync' ($offsets.Count -gt 0 -and -not ($offsets | Where-Object { [Math]::Abs($_) -gt 120 })) "beep minus flash, ms: $($offsets -join ' ')"
+# Windows itself takes about 0.1 s to start a beep, so a steady delay of that size is not ours. A growing one would be.
+Check 'Sound in sync' ($offsets.Count -gt 0 -and -not ($offsets | Where-Object { [Math]::Abs($_) -gt 200 })) "beep minus flash, ms: $($offsets -join ' ')"
+$drift = ($offsets | Select-Object -Last 6 | Measure-Object -Average).Average - ($offsets | Select-Object -First 6 | Measure-Object -Average).Average
+Check 'Sound does not drift' ([Math]::Abs($drift) -lt 40) ('{0:0} ms between the first and the last beeps' -f $drift)
 
 & $ffmpeg -v error -y -ss 20 -i $recording -frames:v 1 (Join-Path $Out 'frame.png')
 Copy-Item $recording (Join-Path $Out 'recording.mp4')
