@@ -10,7 +10,8 @@ internal sealed class Display
     public int Adapter;
     public int Output;
     public string DeviceName = "";
-    public bool IsMain;
+    public int Left, Top, Width, Height;
+    public bool IsMain => Left == 0 && Top == 0; // It holds the origin of the desktop.
     public string Name { get; set; } = "";
 
     public static List<Display> All()
@@ -24,16 +25,18 @@ internal sealed class Display
             {
                 if (output.GetDesc(out OutputDescription d) >= 0 && d.AttachedToDesktop != 0)
                 {
-                    // The main screen is the one that contains the origin of the desktop.
-                    bool main = d.Left == 0 && d.Top == 0;
-                    displays.Add(new Display
+                    var display = new Display
                     {
                         Adapter = a,
                         Output = o,
                         DeviceName = d.DeviceName,
-                        IsMain = main,
-                        Name = $"{displays.Count + 1}. ekran, {d.Right - d.Left}x{d.Bottom - d.Top}{(main ? " (ana ekran)" : "")}",
-                    });
+                        Left = d.Left,
+                        Top = d.Top,
+                        Width = d.Right - d.Left,
+                        Height = d.Bottom - d.Top,
+                    };
+                    display.Name = $"{displays.Count + 1}. ekran, {display.Width}x{display.Height}{(display.IsMain ? " (ana ekran)" : "")}";
+                    displays.Add(display);
                 }
                 Marshal.ReleaseComObject(output);
             }

@@ -22,6 +22,7 @@ internal sealed class LessonRecorder : IDisposable
     private readonly SoundSource? _microphone;
     private readonly List<SoundSource> _sounds = new();
     private string _encoder = Encoder.Software;
+    private bool _useGdi;
     private RecordingPart? _part;
     private int _partCount;
     private bool _wanted;
@@ -51,13 +52,17 @@ internal sealed class LessonRecorder : IDisposable
     public async Task StartAsync()
     {
         _encoder = await Encoder.FindBestAsync();
-        if (!await TryFirstPartAsync() && _encoder != Encoder.Software)
+        if (!await TryFirstPartAsync())
         {
-            _encoder = Encoder.Software;
-            await TryFirstPartAsync();
+            // The fast way to read the screen needs a working graphics driver. The old way always works.
+            _useGdi = true;
+            if (!await TryFirstPartAsync())
+            {
+                _encoder = Encoder.Software;
+                if (!await TryFirstPartAsync())
+                    throw new IOException(FFmpeg.LastLine(_part!.Log));
+            }
         }
-        if (!IsCapturing)
-            throw new IOException(_part == null ? "FFmpeg çalışmadı." : FFmpeg.LastLine(_part.Log));
         _wanted = true;
         _recording = KeepRecordingAsync();
     }
@@ -94,7 +99,7 @@ internal sealed class LessonRecorder : IDisposable
     }
 
     private void BeginPart() =>
-        _part = new RecordingPart(_folder.PartPath(++_partCount), _display, _encoder, _sounds);
+        _part = new RecordingPart(_folder.PartPath(++_partCount), _display, _useGdi, _encoder, _sounds);
 
     private async Task KeepRecordingAsync()
     {
@@ -127,7 +132,7 @@ internal sealed class RecordingPart
     private readonly long _startSample;
     private long _positionTicks;
 
-    public RecordingPart(string path, Display display, string encoder, IReadOnlyList<SoundSource> sounds)
+    public RecordingPart(string path, Display display, bool useGdi, string encoder, IReadOnlyList<SoundSource> sounds)
     {
         _sounds = sounds;
         string soundInput = "", soundOutput = "";
@@ -139,15 +144,31 @@ internal sealed class RecordingPart
             soundOutput = "-map 0:a -c:a aac -b:a 192k ";
         }
 
-        // Sound and picture both count from this moment. The first picture arrives later, and the expression below
-        // measures by how much. "fps" then fills the beginning and keeps the rate at exactly 60.
+        // Sound and picture both count from this moment. The first picture comes later, and "setpts" works out by how
+        // much. "fps" then fills the beginning and keeps the rate at exactly 60.
         _startSample = SampleClock.Now;
         long startMicroseconds = (DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).Ticks / 10;
-        string timing = $"setpts='PTS-STARTPTS+if(eq(N,0),st(0,(RTCTIME-{startMicroseconds})/1000000/TB),ld(0))'";
+        string device, screenInput, screen;
+        if (useGdi)
+        {
+            // Stamps every picture with the time of day, which -copyts preserves.
+            device = "-copyts ";
+            screenInput = "-thread_queue_size 64 -f gdigrab -framerate 60 " +
+                          $"-offset_x {display.Left} -offset_y {display.Top} -video_size {display.Width}x{display.Height} -i desktop ";
+            screen = $"[{(sounds.Count > 0 ? 1 : 0)}:v]setpts='PTS-{startMicroseconds}/1000000/TB'";
+        }
+        else
+        {
+            // Stamps pictures from zero, so the time of day is noted when the first one arrives.
+            device = $"-init_hw_device d3d11va=screen:{display.Adapter} -filter_hw_device screen ";
+            screenInput = "";
+            screen = $"ddagrab=output_idx={display.Output}:framerate=60," +
+                     $"setpts='PTS-STARTPTS+if(eq(N,0),st(0,(RTCTIME-{startMicroseconds})/1000000/TB),ld(0))'," +
+                     "hwdownload,format=bgra";
+        }
 
         string arguments =
-            $"-loglevel warning -y -init_hw_device d3d11va=screen:{display.Adapter} -filter_hw_device screen {soundInput}" +
-            $"-filter_complex \"ddagrab=output_idx={display.Output}:framerate=60,{timing},hwdownload,format=bgra," +
+            $"-loglevel warning -y {device}{soundInput}{screenInput}-filter_complex \"{screen}," +
             "scale=1920:1080:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=bicubic:out_color_matrix=bt709:out_range=tv," +
             "pad=1920:1080:-1:-1,setsar=1,format=nv12,fps=60:start_time=0[v]\" " +
             $"-map [v] {encoder}{FFmpeg.Tag(encoder.Contains("hevc"))} -g 120 " +

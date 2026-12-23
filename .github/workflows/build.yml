@@ -98,6 +98,11 @@ jobs:
           $ffmpeg = (Get-ChildItem out/tools -Recurse -Filter ffprobe.exe | Select-Object -First 1).DirectoryName
           ./tests/e2e.ps1 -Exe out/dist/DersKaydi.exe -FFmpegFolder $ffmpeg -Part ${{ matrix.part }}
 
+      - name: Keep the recording log
+        if: always()
+        shell: powershell
+        run: Copy-Item "$env:LOCALAPPDATA\DersKaydi\son-kayit.log" out/e2e -ErrorAction SilentlyContinue
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

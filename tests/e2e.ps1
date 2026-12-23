@@ -26,18 +26,6 @@ function Screenshot($name) {
     $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
     $bitmap.Save((Join-Path $Out $name)); $g.Dispose(); $bitmap.Dispose()
 }
-# The strip is hidden from every screen capture, so it has to draw itself for a picture.
-Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr w, IntPtr dc, uint flags);'
-function Save-Strip($name) {
-    $element = Find-Element 'StopButton'
-    $walker = [Windows.Automation.TreeWalker]::ControlViewWalker
-    while ($element.Current.ControlType -ne [Windows.Automation.ControlType]::Window) { $element = $walker.GetParent($element) }
-    $r = $element.Current.BoundingRectangle
-    $bitmap = New-Object Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
-    $g = [Drawing.Graphics]::FromImage($bitmap); $dc = $g.GetHdc()
-    $null = [Win.Api]::PrintWindow([IntPtr]$element.Current.NativeWindowHandle, $dc, 2)
-    $g.ReleaseHdc($dc); $bitmap.Save((Join-Path $Out $name)); $g.Dispose(); $bitmap.Dispose()
-}
 function Find-Element($id, $seconds = 30) {
     $condition = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::AutomationIdProperty), $id
     $mine = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $app.Id
@@ -105,7 +93,6 @@ Start-Sleep 5
 Press 'LaserButton'
 Start-Sleep 2
 Screenshot 'ui-recording.png'
-Save-Strip 'ui-strip.png'
 Start-Sleep 30
 Press 'PauseButton'; Start-Sleep 5; Press 'PauseButton'
 Start-Sleep 8
@@ -142,7 +129,6 @@ Check 'Sound in sync' ($offsets.Count -gt 0 -and -not ($offsets | Where-Object {
 
 & $ffmpeg -v error -y -ss 20 -i $recording -frames:v 1 (Join-Path $Out 'frame.png')
 Copy-Item $recording (Join-Path $Out 'recording.mp4')
-Copy-Item (Join-Path $env:LOCALAPPDATA 'DersKaydi\son-kayit.log') $Out -ErrorAction SilentlyContinue
 }
 
 # --- Convert through the interface, there and back ---
@@ -177,9 +163,14 @@ Convert-Last $codec
 
 # --- An interrupted lesson must survive ---
 if ($Part -contains 'Interrupt') {
+$null = $app.CloseMainWindow(); $null = $app.WaitForExit(10000)
+$env:DERSKAYDI_SHOW_STRIP = '1'
+$app = Start-Process $Exe -PassThru
+$null = Find-Element 'StartButton' 60
 $count = (Get-Videos).Count
 Start-Lesson
 Start-Sleep 20
+Screenshot 'ui-strip.png'
 Stop-Process -Id $app.Id -Force
 Start-Sleep 2
 Check 'FFmpeg ends with the app' (-not (Get-Process ffmpeg -ErrorAction SilentlyContinue)) 'no process left'

@@ -58,7 +58,9 @@ internal partial class RecordingBar : Window
     {
         base.OnSourceInitialized(e);
         var source = (HwndSource)PresentationSource.FromVisual(this)!;
-        Native.HideFromCapture(source.Handle);
+        // The test shows the strip once, to take its picture.
+        if (Environment.GetEnvironmentVariable("DERSKAYDI_SHOW_STRIP") != "1")
+            Native.HideFromCapture(source.Handle);
         source.AddHook(OnMessage);
         if (!Native.RegisterHotKey(source.Handle, LaserHotKey, Native.MOD_NOREPEAT, Native.VK_F9))
             LaserButton.Content = "Lazer";

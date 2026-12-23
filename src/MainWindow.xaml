@@ -8,12 +8,12 @@
         <StackPanel x:Name="Choices">
             <StackPanel x:Name="DisplayPanel" Margin="0,0,0,18">
                 <TextBlock Text="Kaydedilecek ekran" Margin="0,0,0,6" />
-                <ComboBox x:Name="DisplayList" DisplayMemberPath="FriendlyName" Padding="10,8" FontSize="15"
+                <ComboBox x:Name="DisplayList" DisplayMemberPath="Name" Padding="10,8" FontSize="15"
                           AutomationProperties.Name="Kaydedilecek ekran" />
             </StackPanel>
 
             <CheckBox x:Name="MicrophoneSwitch" Style="{StaticResource Switch}" IsChecked="True" Content="Mikrofon" />
-            <ComboBox x:Name="MicrophoneList" DisplayMemberPath="FriendlyName" Margin="0,8,0,0" Padding="10,8" FontSize="15"
+            <ComboBox x:Name="MicrophoneList" DisplayMemberPath="Name" Margin="0,8,0,0" Padding="10,8" FontSize="15"
                       AutomationProperties.Name="Kullanılacak mikrofon"
                       IsEnabled="{Binding IsChecked, ElementName=MicrophoneSwitch}" />
             <TextBlock x:Name="NoMicrophone" Visibility="Collapsed" Margin="0,4,0,0" FontSize="14"
