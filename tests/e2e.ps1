@@ -26,6 +26,18 @@ function Screenshot($name) {
     $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
     $bitmap.Save((Join-Path $Out $name)); $g.Dispose(); $bitmap.Dispose()
 }
+# The strip is hidden from every screen capture, so it has to draw itself for a picture.
+Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr w, IntPtr dc, uint flags);'
+function Save-Strip($name) {
+    $element = Find-Element 'StopButton'
+    $walker = [Windows.Automation.TreeWalker]::ControlViewWalker
+    while ($element.Current.ControlType -ne [Windows.Automation.ControlType]::Window) { $element = $walker.GetParent($element) }
+    $r = $element.Current.BoundingRectangle
+    $bitmap = New-Object Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
+    $g = [Drawing.Graphics]::FromImage($bitmap); $dc = $g.GetHdc()
+    $null = [Win.Api]::PrintWindow([IntPtr]$element.Current.NativeWindowHandle, $dc, 2)
+    $g.ReleaseHdc($dc); $bitmap.Save((Join-Path $Out $name)); $g.Dispose(); $bitmap.Dispose()
+}
 function Find-Element($id, $seconds = 30) {
     $condition = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::AutomationIdProperty), $id
     $mine = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $app.Id
@@ -93,6 +105,7 @@ Start-Sleep 5
 Press 'LaserButton'
 Start-Sleep 2
 Screenshot 'ui-recording.png'
+Save-Strip 'ui-strip.png'
 Start-Sleep 30
 Press 'PauseButton'; Start-Sleep 5; Press 'PauseButton'
 Start-Sleep 8
@@ -106,7 +119,10 @@ $audio = $info.streams | Where-Object codec_type -eq 'audio'
 $seconds = [double]::Parse($info.format.duration, [Globalization.CultureInfo]::InvariantCulture)
 Check 'Size' ("$($video.width)x$($video.height)" -eq '1920x1080') "$($video.width)x$($video.height)"
 $fps = [int]$video.nb_read_packets / $seconds
-Check 'Frame rate' ([Math]::Abs($fps - 60) -lt 1.5) ('{0:0.00} fps' -f $fps)
+# Without a graphics card, Windows draws, scales and encodes on the processor and cannot reach 60.
+$gpu = @(Get-CimInstance Win32_VideoController | Where-Object { $_.Name -notmatch 'Basic|Hyper-V|Remote' }).Count -gt 0
+if ($gpu) { Check 'Frame rate' ([Math]::Abs($fps - 60) -lt 1.5) ('{0:0.00} fps' -f $fps) }
+else { Write-Host ('NOT TESTED  Frame rate: {0:0.00} fps on a machine without a graphics card' -f $fps) }
 Check 'Codec' ($video.codec_name -in 'h264', 'hevc') "$($video.codec_name), $($video.pix_fmt)"
 Check 'Sound' ($audio.codec_name -eq 'aac') "$($audio.codec_name), $($audio.sample_rate) Hz"
 Check 'Pause is left out' ($seconds -gt 40 -and $seconds -lt 52) ('{0:0.0} s' -f $seconds)
@@ -114,15 +130,20 @@ Check 'Nothing left unfinished' (-not (Get-ChildItem $videos -Filter '*tamamlanm
 Write-Host ('File: {0:0.0} MB for {1:0} s' -f ((Get-Item $recording).Length / 1MB), $seconds)
 
 # --- Sync: when does the square turn black, and when does the beep start? ---
+# FFmpeg reports on stderr, which PowerShell would otherwise treat as a failure.
+$ErrorActionPreference = 'Continue'
 $flashLog = & $ffmpeg -hide_banner -i $recording -vf 'crop=100:100:40:40,blackdetect=d=0.05:pix_th=0.3' -an -f null - 2>&1 | Out-String
 $flashes = [regex]::Matches($flashLog, 'black_start:([\d.]+)') | ForEach-Object { [double]::Parse($_.Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture) }
 $beepLog = & $ffmpeg -hide_banner -i $recording -vn -af 'silencedetect=n=-35dB:d=0.3' -f null - 2>&1 | Out-String
+$ErrorActionPreference = 'Stop'
 $beeps = [regex]::Matches($beepLog, 'silence_end: ([\d.]+)') | ForEach-Object { [double]::Parse($_.Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture) }
 $offsets = @(foreach ($f in $flashes) { $near = $beeps | Sort-Object { [Math]::Abs($_ - $f) } | Select-Object -First 1; if ($null -ne $near) { [Math]::Round(($near - $f) * 1000) } })
 Check 'Beeps recorded' ($beeps.Count -ge 15) "$($beeps.Count) beeps, $($flashes.Count) flashes"
 Check 'Sound in sync' ($offsets.Count -gt 0 -and -not ($offsets | Where-Object { [Math]::Abs($_) -gt 200 })) "beep minus flash, ms: $($offsets -join ' ')"
 
 & $ffmpeg -v error -y -ss 20 -i $recording -frames:v 1 (Join-Path $Out 'frame.png')
+Copy-Item $recording (Join-Path $Out 'recording.mp4')
+Copy-Item (Join-Path $env:LOCALAPPDATA 'DersKaydi\son-kayit.log') $Out -ErrorAction SilentlyContinue
 }
 
 # --- Convert through the interface, there and back ---
@@ -159,15 +180,15 @@ Convert-Last $codec
 if ($Part -contains 'Interrupt') {
 $count = (Get-Videos).Count
 Start-Lesson
-Start-Sleep 12
+Start-Sleep 20
 Stop-Process -Id $app.Id -Force
 Start-Sleep 2
-Check 'Interrupted file is kept' (@(Get-ChildItem $videos -Filter '*tamamlanmad*').Count -eq 1) 'killed after 12 s'
+Check 'Interrupted file is kept' (@(Get-ChildItem $videos -Filter '*tamamlanmad*').Count -eq 1) 'killed after 20 s'
 $app = Start-Process $Exe -PassThru
 $null = Find-Element 'PlayButton' 60
 $repaired = Probe (Get-Videos)[-1].FullName
 $length = [double]::Parse($repaired.format.duration, [Globalization.CultureInfo]::InvariantCulture)
-Check 'Interrupted lesson is repaired' ((Get-Videos).Count -eq $count + 1 -and $length -gt 6) ('{0:0.0} s' -f $length)
+Check 'Interrupted lesson is repaired' ((Get-Videos).Count -eq $count + 1 -and $length -gt 10) ('{0:0.0} s' -f $length)
 }
 
 $null = $app.CloseMainWindow()

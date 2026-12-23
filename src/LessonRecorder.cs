@@ -63,7 +63,11 @@ internal sealed class LessonRecorder
     public static List<RecordableAudioCaptureDevice> Microphones() =>
         Recorder.GetSystemAudioCaptureDevices().OrderByDescending(d => d.IsDefaultDevice).ToList();
 
-    public void Start() => StartNext();
+    public void Start()
+    {
+        System.IO.File.Delete(Payload.RecordingLogPath);
+        StartNext();
+    }
 
     public void Pause() => _recorder?.Pause();
 
@@ -148,6 +152,14 @@ internal sealed class LessonRecorder
             Bitrate = 8_000_000,
             // A fragmented file stays playable if the computer dies in the middle of a lesson.
             IsFragmentedMp4Enabled = true,
+        };
+        // Kept for the last recording only, to find out what went wrong on a computer we cannot see.
+        bool trace = Environment.GetEnvironmentVariable("DERSKAYDI_TRACE") == "1";
+        options.LogOptions = new LogOptions
+        {
+            IsLogEnabled = true,
+            LogFilePath = Payload.RecordingLogPath,
+            LogSeverityLevel = trace ? LogLevel.Trace : LogLevel.Warn,
         };
         return options;
     }

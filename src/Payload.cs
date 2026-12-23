@@ -19,6 +19,8 @@ internal static class Payload
     private static readonly Assembly Self = Assembly.GetExecutingAssembly();
     private static string _folder = "";
 
+    public static string RecordingLogPath => Path.Combine(Path.GetDirectoryName(_folder)!, "son-kayit.log");
+
     public static string FFmpegPath => Path.Combine(_folder, "ffmpeg.exe");
 
     public static void Install()
