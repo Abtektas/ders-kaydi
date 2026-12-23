@@ -140,7 +140,7 @@ internal sealed class RecordingPart
         {
             string name = "DersKaydi-" + Guid.NewGuid().ToString("N");
             _pipe = CreatePrivatePipe(name);
-            soundInput = $@"-thread_queue_size 4096 -probesize 32 -analyzeduration 0 -f s16le -ar {SampleClock.Rate} -ac 2 -i \\.\pipe\{name} ";
+            soundInput = $@"-probesize 32 -analyzeduration 0 -f s16le -ar {SampleClock.Rate} -ac 2 -i \\.\pipe\{name} ";
             soundOutput = "-map 0:a -c:a aac -b:a 192k ";
         }
 
@@ -153,7 +153,7 @@ internal sealed class RecordingPart
         {
             // Stamps every picture with the time of day, which -copyts preserves.
             device = "-copyts ";
-            screenInput = "-thread_queue_size 64 -f gdigrab -framerate 60 " +
+            screenInput = "-f gdigrab -framerate 60 " +
                           $"-offset_x {display.Left} -offset_y {display.Top} -video_size {display.Width}x{display.Height} -i desktop ";
             screen = $"[{(sounds.Count > 0 ? 1 : 0)}:v]setpts='PTS-{startMicroseconds}/1000000/TB'";
         }
