@@ -9,7 +9,7 @@ final class SoundBuffer {
     private let gap = rate / 50        // 20 ms: more than this is a real pause
     private let drift = rate / 200     // 5 ms: corrected one sample at a time, which nobody hears
 
-    private lazy var samples = [Float](repeating: 0, count: capacity * 2)
+    private var samples = [Float](repeating: 0, count: rate * 10 * 2)
     private var end = 0                // Everything before this moment is in the buffer.
     private var averageLag = 0.0
     private var peak: Float = 0
