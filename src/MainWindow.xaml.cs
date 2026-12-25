@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Input;
 using Microsoft.Win32;
 
 namespace DersKaydi;
@@ -55,6 +56,11 @@ public partial class MainWindow : Window
         else if (_busy)
         {
             e.Cancel = true;
+        }
+        else if (!TrySaveName())
+        {
+            // Closing does not move the focus, so a name that was typed but not saved is still waiting here.
+            App.ShowError("Dosya adı değiştirilemedi.", "Video eski adıyla duruyor: " + Path.GetFileName(_result));
         }
     }
 
@@ -240,9 +246,47 @@ public partial class MainWindow : Window
 
     private void ShowResult(string path, string message)
     {
+        ShowFile(path, message);
+        ResultPanel.Visibility = Visibility.Visible;
+        // Ready to type a name over the suggested one.
+        NameBox.Focus();
+        NameBox.SelectAll();
+    }
+
+    private void ShowFile(string path, string message)
+    {
         _result = path;
         ResultText.Text = $"{message}: {Path.GetFileName(path)} ({new FileInfo(path).Length / 1048576.0:0.#} MB)";
-        ResultPanel.Visibility = Visibility.Visible;
+        NameBox.Text = Path.GetFileNameWithoutExtension(path);
+        NameProblem.Visibility = Visibility.Collapsed;
+    }
+
+    // Also runs when the box loses the focus, so a typed name counts even without pressing "Kaydet".
+    private void SaveName(object sender, RoutedEventArgs e) => TrySaveName();
+
+    private void SaveNameOnEnter(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+            return;
+        // Otherwise Enter would press the default button and start a new recording.
+        e.Handled = true;
+        TrySaveName();
+    }
+
+    private bool TrySaveName()
+    {
+        if (_result == null || NameBox.Text == Path.GetFileNameWithoutExtension(_result))
+            return true;
+        try
+        {
+            ShowFile(RecordingFolder.Rename(_result, NameBox.Text), "Ad kaydedildi");
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            NameProblem.Visibility = Visibility.Visible;
+            return false;
+        }
     }
 
     private void SetBusy(string message, bool canCancel = false)

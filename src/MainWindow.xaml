@@ -37,6 +37,19 @@
 
         <StackPanel x:Name="ResultPanel" Visibility="Collapsed" Margin="0,18,0,0">
             <TextBlock x:Name="ResultText" TextWrapping="Wrap" />
+            <TextBlock Text="Dosya adı" Margin="0,12,0,6" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="NameBox" MaxLength="120" Padding="8" FontSize="15" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="Dosya adı" LostFocus="SaveName" KeyDown="SaveNameOnEnter" />
+                <Button x:Name="SaveNameButton" Grid.Column="1" Content="Kaydet" Click="SaveName" Margin="8,0,0,0" />
+            </Grid>
+            <TextBlock x:Name="NameProblem" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="14"
+                       Foreground="{StaticResource Record}"
+                       Text="Ad değiştirilemedi. Video başka bir programda açıksa kapatıp yeniden deneyin." />
             <Button x:Name="PlayButton" Content="Videoyu izle" Click="PlayResult" Margin="0,10,0,0" />
         </StackPanel>
 

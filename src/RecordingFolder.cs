@@ -61,6 +61,26 @@ internal sealed class RecordingFolder
         return path;
     }
 
+    /// <summary>
+    /// Gives a finished video the name the user typed and returns its new path. Characters that Windows does not allow
+    /// become "-", an empty name changes nothing, and an existing file is never overwritten.
+    /// </summary>
+    public static string Rename(string path, string name)
+    {
+        name = name.Trim();
+        if (name.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase))
+            name = name.Substring(0, name.Length - 4);
+        name = string.Join("-", name.Split(Path.GetInvalidFileNameChars())).Trim(' ', '.');
+        if (name.Length == 0)
+            return path;
+
+        string target = Path.Combine(Path.GetDirectoryName(path)!, name);
+        // The file itself does not count as taken when only capital letters change.
+        target = string.Equals(target + ".mp4", path, StringComparison.OrdinalIgnoreCase) ? target + ".mp4" : FreeName(target);
+        File.Move(path, target);
+        return target;
+    }
+
     private List<int> PartNumbers() =>
         Directory.GetFiles(_path, "*.mp4")
             .Select(file => int.TryParse(Path.GetFileNameWithoutExtension(file), out int number) ? number : 0)

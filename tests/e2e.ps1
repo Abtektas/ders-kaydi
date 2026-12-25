@@ -98,6 +98,12 @@ Press 'PauseButton'; Start-Sleep 5; Press 'PauseButton'
 Start-Sleep 8
 Stop-Lesson
 Screenshot 'ui-done.png'
+$before = (Get-Videos).Count
+(Find-Element 'NameBox').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Ders 3: Türev ğüşıöç')
+Press 'SaveNameButton'
+Start-Sleep 1
+Screenshot 'ui-named.png'
+Check 'Name is saved' ((Test-Path -LiteralPath (Join-Path $videos 'Ders 3- Türev ğüşıöç.mp4')) -and (Get-Videos).Count -eq $before) (Get-Videos)[-1].Name
 
 $recording = (Get-Videos)[-1].FullName
 $info = Probe $recording
@@ -137,6 +143,16 @@ Copy-Item $recording (Join-Path $Out 'recording.mp4')
 # --- Convert through the interface, there and back ---
 if ($Part -contains 'Convert') {
 Start-Lesson; Start-Sleep 10; Stop-Lesson
+# The name box has the focus by now. Enter must save the name and not start a new recording.
+Set-Content -LiteralPath (Join-Path $videos 'Konu 1.mp4') 'someone else''s file'
+(Get-Item -LiteralPath (Join-Path $videos 'Konu 1.mp4')).LastWriteTime = (Get-Date).AddDays(-1)
+Start-Sleep 1
+[Windows.Forms.SendKeys]::SendWait('Konu 1{ENTER}')
+Start-Sleep 2
+Screenshot 'ui-named-enter.png'
+Check 'Enter saves the name' ((Get-Videos)[-1].Name -eq 'Konu 1 (2).mp4') (Get-Videos)[-1].Name
+Check 'Existing file is not overwritten' ((Get-Content -LiteralPath (Join-Path $videos 'Konu 1.mp4')) -eq 'someone else''s file') 'Konu 1.mp4'
+Check 'Enter does not start a recording' (-not (Get-ChildItem $videos -Directory)) 'no unfinished folder'
 $original = Probe (Get-Videos)[-1].FullName
 $codec = ($original.streams | Where-Object codec_type -eq 'video').codec_name
 $seconds = [double]::Parse($original.format.duration, [Globalization.CultureInfo]::InvariantCulture)
