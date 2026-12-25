@@ -1,5 +1,7 @@
 # Ders Kaydı
 
+**English** | [Türkçe](README.tr.md)
+
 [![Windows](https://github.com/Abtektas/ders-kaydi/actions/workflows/build.yml/badge.svg)](https://github.com/Abtektas/ders-kaydi/actions/workflows/build.yml)
 [![Mac](https://github.com/Abtektas/ders-kaydi/actions/workflows/mac.yml/badge.svg)](https://github.com/Abtektas/ders-kaydi/actions/workflows/mac.yml)
 
