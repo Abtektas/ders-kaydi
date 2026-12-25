@@ -1,6 +1,6 @@
 # Third-party notices
 
-`DersKaydi.exe` contains the following software. The Mac app contains none.
+`Lectsave.exe` contains the following software. The Mac app contains none.
 
 ## FFmpeg 9.1, with x264 and x265
 
