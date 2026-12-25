@@ -1,0 +1,47 @@
+name: Mac
+
+on:
+  push:
+    paths: [mac/**, .github/workflows/mac.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: |
+          mac/build.sh
+          shasum -a 256 out/mac/DersKaydi-mac.zip
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: DersKaydi-mac
+          path: out/mac/DersKaydi-mac.zip
+
+      - name: Install test tools
+        run: brew install --quiet ffmpeg blackhole-2ch >/dev/null 2>&1 || brew list --versions
+
+      # Started from the shell, the app uses the permissions that GitHub gives to the shell.
+      - name: Test the app
+        run: |
+          mkdir -p out/e2e
+          swiftc -O -swift-version 5 mac/tests/e2e.swift -o out/e2e-driver
+          out/e2e-driver "out/mac/Ders Kaydı.app/Contents/MacOS/DersKaydi" out/e2e
+
+      - name: Check the video
+        run: mac/tests/check.sh out/e2e/recording.mp4 out/e2e
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mac-test
+          path: out/e2e

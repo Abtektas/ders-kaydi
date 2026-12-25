@@ -1,0 +1,13 @@
+#!/bin/bash
+# Builds "out/mac/Ders Kaydı.app" for Apple silicon and a zip of it. Needs only the Xcode command line tools.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+app="out/mac/Ders Kaydı.app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+swiftc -O -swift-version 5 -target arm64-apple-macos14.0 mac/Sources/*.swift -o "$app/Contents/MacOS/DersKaydi"
+cp mac/Info.plist "$app/Contents/"
+sips -s format icns -z 256 256 src/app.ico --out "$app/Contents/Resources/app.icns" >/dev/null
+# An ad hoc signature: Apple silicon does not run unsigned programs.
+codesign --force --sign - "$app"
+codesign --verify --strict "$app"
+ditto -c -k --keepParent "$app" out/mac/DersKaydi-mac.zip

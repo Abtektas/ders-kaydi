@@ -129,7 +129,8 @@ $flashes = [regex]::Matches($flashLog, 'black_start:([\d.]+)') | ForEach-Object 
 $beepLog = & $ffmpeg -hide_banner -i $recording -vn -af 'silencedetect=n=-35dB:d=0.3' -f null - 2>&1 | Out-String
 $ErrorActionPreference = 'Stop'
 $beeps = [regex]::Matches($beepLog, 'silence_end: ([\d.]+)') | ForEach-Object { [double]::Parse($_.Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture) }
-$offsets = @(foreach ($f in $flashes) { $near = $beeps | Sort-Object { [Math]::Abs($_ - $f) } | Select-Object -First 1; if ($null -ne $near) { [Math]::Round(($near - $f) * 1000) } })
+# A beep can be missing where the pause cut the video, so far-away pairs do not count.
+$offsets = @(foreach ($f in $flashes) { $near = $beeps | Sort-Object { [Math]::Abs($_ - $f) } | Select-Object -First 1; if ($null -ne $near -and [Math]::Abs($near - $f) -lt 1) { [Math]::Round(($near - $f) * 1000) } })
 Check 'Beeps recorded' ($beeps.Count -ge 15 -and $flashes.Count -ge 15) "$($beeps.Count) beeps, $($flashes.Count) flashes"
 # Windows itself takes about 0.1 s to start a beep, so a steady delay of that size is not ours. A growing one would be.
 Check 'Sound in sync' ($offsets.Count -gt 0 -and -not ($offsets | Where-Object { [Math]::Abs($_) -gt 200 })) "beep minus flash, ms: $($offsets -join ' ')"
