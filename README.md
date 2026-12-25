@@ -14,6 +14,8 @@ A small screen recorder for teachers, for Windows 10/11 and for Macs with Apple 
 
 Nothing is installed, no administrator rights are needed, and the program never uses the network. Videos stay on the computer, in the folder `Ders Kayıtları` inside `Videos` (Windows) or `Movies` (Mac).
 
+New here? Start with [Download](#download), then [Your first recording](#your-first-recording).
+
 ## Download
 
 Get `DersKaydi.exe` or `DersKaydi-mac.zip` from [Releases](https://github.com/Abtektas/ders-kaydi/releases). Each release lists the SHA-256 of its files, which GitHub Actions built from this repository.
@@ -23,11 +25,21 @@ The programs are not signed with a paid certificate, so the first start needs an
 - **Windows:** if SmartScreen appears, choose "More info", then "Run anyway".
 - **Mac:** unzip, move the app to Applications and open it once. Then choose "Open Anyway" in System Settings > Privacy & Security. The app asks for the microphone and for screen recording. After you allow screen recording, quit the app and open it again.
 
-## Before the first real lesson
+## Your first recording
 
-This is a trial version. **Make a 5-minute test recording on your own computer first**, then watch it and check that the text is sharp, your voice is clear, and sound and picture match.
+This is a trial version, so make a 5-minute test recording before the first real lesson.
 
-The automatic tests run on GitHub's virtual machines. These things have not been tested yet:
+1. Open the program. Leave "Mikrofon" (microphone) on, and "Bilgisayarın sesi" (computer's sound) if the lesson has video or sound.
+2. Press the red button, "Kaydı başlat" (start recording). The window disappears and a small strip appears in the corner of the screen.
+3. Speak, and check that the microphone bar on the strip moves. Open a document with small text and try "Lazer" (laser pointer).
+4. Press "Kaydı bitir" (finish recording). Type a name for the video and press "Kaydet" (save).
+5. Press "Videoyu izle" (watch the video). Check that the text is sharp, your voice is clear, and sound and picture match.
+
+"Kayıtlarım" (my recordings) opens the folder with all videos.
+
+### Not tested yet
+
+The automatic tests run on GitHub's virtual machines. These things have not been tried there:
 
 - a real microphone
 - a lesson longer than about a minute
