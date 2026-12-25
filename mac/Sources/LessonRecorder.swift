@@ -206,7 +206,6 @@ final class LessonRecorder: NSObject, @unchecked Sendable {
         config.queueDepth = 8
         config.showsCursor = true
         config.capturesAudio = computerSound
-        config.excludesCurrentProcessAudio = true
         config.sampleRate = SoundBuffer.rate
         config.channelCount = 2
 
