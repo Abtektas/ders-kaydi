@@ -319,7 +319,7 @@ final class Model: ObservableObject {
         saveName()
     }
 
-    private var mainWindow: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true } }
+    var mainWindow: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true } }
 }
 
 extension NSScreen {

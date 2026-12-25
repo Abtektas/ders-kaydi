@@ -4,6 +4,11 @@ import SwiftUI
 struct DersKaydiApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
+    init() {
+        // The main window is hidden during a recording. After a crash macOS would restore it that way.
+        UserDefaults.standard.register(defaults: ["ApplePersistenceIgnoreState": true])
+    }
+
     var body: some Scene {
         Window("Ders Kaydı", id: "main") {
             MainView(model: delegate.model)
@@ -17,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = Model()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        model.mainWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         Task { await model.repairInterrupted() }
     }
