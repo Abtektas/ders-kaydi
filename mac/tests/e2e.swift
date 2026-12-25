@@ -3,10 +3,12 @@
 // Usage: e2e <app executable> <output folder>
 import AppKit
 import AVFoundation
+import ScreenCaptureKit
 
 let exe = CommandLine.arguments[1], out = CommandLine.arguments[2]
 let videos = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies/Ders Kayıtları")
 var failures = 0
+var playing = false
 
 func check(_ name: String, _ ok: Bool, _ detail: String) {
     print("\(ok ? "PASS" : "FAIL")  \(name): \(detail)")
@@ -67,7 +69,31 @@ func press(_ id: String, _ seconds: Double = 30) {
 func keys(_ command: String) { shell("/usr/bin/osascript", ["-e", "tell application \"System Events\" to \(command)"]) }
 func files() -> [String] { ((try? FileManager.default.contentsOfDirectory(atPath: videos.path)) ?? []).filter { $0.hasSuffix(".mp4") }.sorted() }
 
+/// Listens to the computer's sound without the app, to tell a fault of the app from one of the test machine.
+final class Probe: NSObject, SCStreamOutput {
+    var packets = 0, peak: Float = 0, lag = 0.0
+    func stream(_ s: SCStream, didOutputSampleBuffer b: CMSampleBuffer, of type: SCStreamOutputType) {
+        guard type == .audio else { return }
+        packets += 1
+        lag = CMClockGetTime(CMClockGetHostTimeClock()).seconds - b.presentationTimeStamp.seconds
+        try? b.withAudioBufferList { list, _ in
+            for c in list { for v in UnsafeBufferPointer<Float>(c) { peak = max(peak, abs(v)) } }
+        }
+    }
+    func listen() async throws {
+        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        let config = SCStreamConfiguration(); config.capturesAudio = true; config.sampleRate = 48000; config.channelCount = 2
+        let stream = SCStream(filter: SCContentFilter(display: content.displays[0], excludingWindows: []), configuration: config, delegate: nil)
+        try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: DispatchQueue(label: "probe"))
+        try await stream.startCapture(); try await Task.sleep(nanoseconds: 6_000_000_000); try await stream.stopCapture()
+    }
+}
+
 func run() {
+    let probe = Probe(), wait = DispatchSemaphore(value: 0)
+    Task { do { try await probe.listen() } catch { print("probe: \(error)") }; wait.signal() }
+    wait.wait()
+    print("allowed probe: \(probe.packets) sound packets, peak \(probe.peak), \(probe.lag) s old, page plays: \(playing)")
     print("Screen capture allowed: \(CGPreflightScreenCaptureAccess()), accessibility: \(AXIsProcessTrusted()), microphone: \(AVCaptureDevice.authorizationStatus(for: .audio).rawValue)")
     print("Screen: \(NSScreen.main!.frame) x\(NSScreen.main!.backingScaleFactor), microphones: \(AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone, .external], mediaType: .audio, position: .unspecified).devices.map(\.localizedName))")
     launch()
@@ -113,7 +139,7 @@ var ticks = 0
 Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
     ticks += 1
     let now = ticks % 20 < 2
-    if now && !page.lit { player.currentTime = 0; player.play() }
+    if now && !page.lit { player.currentTime = 0; playing = player.play() }
     if now != page.lit { page.lit = now; page.needsDisplay = true }
 }
 Thread.detachNewThread(run)
