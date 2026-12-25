@@ -3,9 +3,9 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using static DersKaydi.Texts;
+using static Lectsave.Texts;
 
-namespace DersKaydi;
+namespace Lectsave;
 
 /// <summary>A glowing red dot that follows the mouse. Clicks pass through it, and it shows up in the recording.</summary>
 internal sealed class LaserPointer : Window

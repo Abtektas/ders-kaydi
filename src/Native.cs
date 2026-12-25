@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace DersKaydi;
+namespace Lectsave;
 
 internal static class Native
 {

@@ -111,13 +111,13 @@ final class LessonRecorder: NSObject, @unchecked Sendable {
 
     /// Returns once the first picture is there and recording has begun.
     func start() async throws {
-        guard writer.startWriting() else { throw writer.error ?? RecorderError("Video dosyası açılamadı.") }
+        guard writer.startWriting() else { throw writer.error ?? RecorderError(T("The video file could not be opened.", "Video dosyası açılamadı.")) }
         writer.startSession(atSourceTime: .zero)
         try await startStream()
         for _ in 0..<100 where queue.sync(execute: { picture == nil }) {
             try await Task.sleep(nanoseconds: 100_000_000)
         }
-        guard queue.sync(execute: { picture != nil }) else { throw RecorderError("Ekran görüntüsü alınamadı.") }
+        guard queue.sync(execute: { picture != nil }) else { throw RecorderError(T("The screen could not be captured.", "Ekran görüntüsü alınamadı.")) }
         if microphoneID != nil {
             queue.sync { startMicrophone() }
             // A microphone that was unplugged comes back by itself.
@@ -156,12 +156,12 @@ final class LessonRecorder: NSObject, @unchecked Sendable {
     func finish() async throws {
         await pause()
         await stopCapture()
-        guard writer.status == .writing else { throw writer.error ?? RecorderError("Video dosyası yazılamadı.") }
+        guard writer.status == .writing else { throw writer.error ?? RecorderError(T("The video file could not be written.", "Video dosyası yazılamadı.")) }
         writer.endSession(atSourceTime: queue.sync { time(framesBefore) })
         videoInput.markAsFinished()
         soundInput?.markAsFinished()
         await writer.finishWriting()
-        if writer.status != .completed { throw writer.error ?? RecorderError("Video dosyası tamamlanamadı.") }
+        if writer.status != .completed { throw writer.error ?? RecorderError(T("The video file could not be completed.", "Video dosyası tamamlanamadı.")) }
     }
 
     /// Gives up a recording that did not start, and removes its file.
@@ -190,7 +190,7 @@ final class LessonRecorder: NSObject, @unchecked Sendable {
     private func startStream() async throws {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let display = content.displays.first(where: { $0.displayID == displayID }) else {
-            throw RecorderError("Kaydedilecek ekran bulunamadı.")
+            throw RecorderError(T("The screen to record was not found.", "Kaydedilecek ekran bulunamadı."))
         }
         let filter = SCContentFilter(display: display, excludingWindows: content.windows.filter { $0.windowID == hiddenWindow })
         let config = SCStreamConfiguration()

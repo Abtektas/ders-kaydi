@@ -2,17 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleIdentifier</key><string>net.derskaydi.mac</string>
-    <key>CFBundleName</key><string>Ders Kaydı</string>
-    <key>CFBundleExecutable</key><string>DersKaydi</string>
+    <key>CFBundleIdentifier</key><string>io.github.abtektas.lectsave</string>
+    <key>CFBundleName</key><string>Lectsave</string>
+    <key>CFBundleExecutable</key><string>Lectsave</string>
     <key>CFBundleIconFile</key><string>app</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleDevelopmentRegion</key><string>tr</string>
-    <key>CFBundleShortVersionString</key><string>1.2.0</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key><array><string>en</string><string>tr</string></array>
+    <key>CFBundleShortVersionString</key><string>1.3.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSMultipleInstancesProhibited</key><true/>
     <key>NSHighResolutionCapable</key><true/>
-    <key>NSMicrophoneUsageDescription</key><string>Ders anlatırken sesinizi videoya kaydetmek için.</string>
+    <key>NSMicrophoneUsageDescription</key><string>To record your voice in the video while you teach.</string>
 </dict>
 </plist>

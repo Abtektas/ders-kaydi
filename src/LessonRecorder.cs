@@ -8,7 +8,7 @@ using System.Security.Principal;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace DersKaydi;
+namespace Lectsave;
 
 /// <summary>
 /// Records one screen as 1080p, 60 fps MP4 parts in a folder. FFmpeg captures and encodes the picture, and we feed
@@ -138,7 +138,7 @@ internal sealed class RecordingPart
         string soundInput = "", soundOutput = "";
         if (sounds.Count > 0)
         {
-            string name = "DersKaydi-" + Guid.NewGuid().ToString("N");
+            string name = "Lectsave-" + Guid.NewGuid().ToString("N");
             _pipe = CreatePrivatePipe(name);
             soundInput = $@"-probesize 32 -analyzeduration 0 -f s16le -ar {SampleClock.Rate} -ac 2 -i \\.\pipe\{name} ";
             soundOutput = "-map 0:a -c:a aac -b:a 192k ";

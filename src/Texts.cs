@@ -5,7 +5,7 @@ using System.IO;
 using System.Windows.Data;
 using System.Windows.Markup;
 
-namespace DersKaydi;
+namespace Lectsave;
 
 /// <summary>
 /// The language of the interface. It follows Windows until the user picks one: Turkish on a Turkish computer and
@@ -14,7 +14,7 @@ namespace DersKaydi;
 public sealed class Texts : INotifyPropertyChanged
 {
     /// <summary>The name of the program, in both languages.</summary>
-    public const string AppName = "Ders Kaydı";
+    public const string AppName = "Lectsave";
 
     public static Texts Current { get; } = new();
 

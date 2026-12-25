@@ -4,12 +4,12 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using static Lectsave.Texts;
 
 // Never load a system library from the folder the exe was downloaded to.
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-using static DersKaydi.Texts;
 
-namespace DersKaydi;
+namespace Lectsave;
 
 /// <summary>
 /// The program ships as one exe. The sound library loads straight from it. FFmpeg is a program of its own, so it is
@@ -20,7 +20,7 @@ internal static class Payload
     private static readonly Assembly Self = Assembly.GetExecutingAssembly();
 
     private static readonly string Folder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DersKaydi");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lectsave");
 
     public static string FFmpegPath { get; } = Path.Combine(Folder, "ffmpeg.exe");
 
@@ -42,13 +42,14 @@ internal static class Payload
             return Assembly.Load(bytes.ToArray());
         };
 
+        MoveOldFolder();
+        Directory.CreateDirectory(Folder);
         string expectedHash;
         using (var reader = new StreamReader(Open("ffmpeg.sha256")))
             expectedHash = reader.ReadToEnd().Trim();
         if (File.Exists(FFmpegPath) && Hash(FFmpegPath) == expectedHash)
             return;
 
-        Directory.CreateDirectory(Folder);
         string temporary = FFmpegPath + ".new";
         using (var source = new GZipStream(Open("ffmpeg.exe.gz"), CompressionMode.Decompress))
         using (var output = File.Create(temporary))
@@ -57,6 +58,22 @@ internal static class Payload
             throw new InvalidDataException(T("The program file is damaged. Download it again.", "Program dosyası bozuk. Programı yeniden indirin."));
         File.Delete(FFmpegPath);
         File.Move(temporary, FFmpegPath);
+    }
+
+    /// <summary>Up to version 1.2 the program was called Ders Kaydı. Its folder holds a large copy of FFmpeg.</summary>
+    private static void MoveOldFolder()
+    {
+        string old = Path.Combine(Path.GetDirectoryName(Folder)!, "DersKaydi");
+        if (!Directory.Exists(old) || Directory.Exists(Folder))
+            return;
+        try
+        {
+            Directory.Move(old, Folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The old version is still running. A new copy does no harm.
+        }
     }
 
     private static Stream Open(string name) =>

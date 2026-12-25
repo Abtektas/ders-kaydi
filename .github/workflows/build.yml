@@ -22,21 +22,21 @@ jobs:
         run: build/fetch-ffmpeg.ps1
 
       - name: Build
-        run: dotnet build src/DersKaydi.csproj -c Release -o out/app
+        run: dotnet build src/Lectsave.csproj -c Release -o out/app
 
       # Only the exe is kept, which proves that it needs nothing beside it.
       - name: Package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out/dist | Out-Null
-          Copy-Item out/app/DersKaydi.exe out/dist/
-          Get-Item out/dist/DersKaydi.exe | Format-List Name, Length
-          Get-FileHash out/dist/DersKaydi.exe -Algorithm SHA256 | Format-List
+          Copy-Item out/app/Lectsave.exe out/dist/
+          Get-Item out/dist/Lectsave.exe | Format-List Name, Length
+          Get-FileHash out/dist/Lectsave.exe -Algorithm SHA256 | Format-List
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: DersKaydi
-          path: out/dist/DersKaydi.exe
+          name: Lectsave
+          path: out/dist/Lectsave.exe
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -53,13 +53,13 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: DersKaydi
+          name: Lectsave
           path: out/dist
 
       - name: Scan with Microsoft Defender
         shell: pwsh
         run: |
-          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "$PWD\out\dist\DersKaydi.exe" -DisableRemediation
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "$PWD\out\dist\Lectsave.exe" -DisableRemediation
           if ($LASTEXITCODE -ne 0) { throw "Defender exit code $LASTEXITCODE" }
 
   test:
@@ -77,7 +77,7 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: DersKaydi
+          name: Lectsave
           path: out/dist
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -97,12 +97,12 @@ jobs:
         shell: powershell
         run: |
           $ffmpeg = (Get-ChildItem out/tools -Recurse -Filter ffprobe.exe | Select-Object -First 1).DirectoryName
-          ./tests/e2e.ps1 -Exe out/dist/DersKaydi.exe -FFmpegFolder $ffmpeg -Part ${{ matrix.part }}
+          ./tests/e2e.ps1 -Exe out/dist/Lectsave.exe -FFmpegFolder $ffmpeg -Part ${{ matrix.part }}
 
       - name: Keep the recording log
         if: always()
         shell: powershell
-        run: Copy-Item "$env:LOCALAPPDATA\DersKaydi\last-recording.log" out/e2e -ErrorAction SilentlyContinue
+        run: Copy-Item "$env:LOCALAPPDATA\Lectsave\last-recording.log" out/e2e -ErrorAction SilentlyContinue
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

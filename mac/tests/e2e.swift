@@ -7,7 +7,7 @@ import AVFoundation
 
 let isPage = CommandLine.arguments.contains("--page")
 let exe = isPage ? "" : CommandLine.arguments[1], out = isPage ? "" : CommandLine.arguments[2]
-let videos = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies/Ders Kayıtları")
+let videos = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies/Lesson Recordings")
 var failures = 0
 
 func check(_ name: String, _ ok: Bool, _ detail: String) {
@@ -82,19 +82,22 @@ func run() {
 
     // The name box has the focus and its text is selected.
     try? FileManager.default.copyItem(at: videos.appendingPathComponent(files()[0]), to: URL(fileURLWithPath: "\(out)/recording.mp4"))
-    try! "x".write(to: videos.appendingPathComponent("Ders 3- T.mp4"), atomically: true, encoding: .utf8)
-    keys("keystroke \"Ders 3: T\""); usleep(500_000); screenshot("ui-typing")
+    try! "x".write(to: videos.appendingPathComponent("Lesson 3- T.mp4"), atomically: true, encoding: .utf8)
+    keys("keystroke \"Lesson 3: T\""); usleep(500_000); screenshot("ui-typing")
     keys("key code 36"); sleep(2); screenshot("ui-named")
-    check("Name is saved, existing file is kept", files().contains("Ders 3- T (2).mp4") && files().count == 2, files().joined(separator: " | "))
+    check("Name is saved, existing file is kept", files().contains("Lesson 3- T (2).mp4") && files().count == 2, files().joined(separator: " | "))
 
     // An interrupted lesson must survive.
+    // From here on in Turkish. The choice has to survive a restart, and the videos have to stay in one folder.
+    press("LanguageButton"); sleep(1); screenshot("ui-turkish")
+
     // The first one had only the computer's sound. This one hears the beeps through the microphone.
     app!.terminate(); sleep(2)
     shell("/opt/homebrew/bin/SwitchAudioSource", ["-t", "input", "-s", "BlackHole 2ch"])
     launch(); _ = find("StartButton", 60); sleep(1); press("ComputerSoundSwitch"); sleep(1); screenshot("ui-microphone")
     press("StartButton"); _ = find("StopButton", 40); sleep(15)
     kill(app!.processIdentifier, SIGKILL); sleep(1)
-    check("Interrupted file is kept", files().contains { $0.contains("tamamlanmadı") }, files().joined(separator: " | "))
+    check("Interrupted file is kept, in Turkish", files().contains { $0.hasPrefix("Ders 20") && $0.contains("tamamlanmadı") }, files().joined(separator: " | "))
     launch(); _ = find("PlayButton", 60); sleep(1); screenshot("ui-repaired")
     let repaired = files().first { $0.hasPrefix("Ders 20") } ?? ""
     let length = AVURLAsset(url: videos.appendingPathComponent(repaired)).duration.seconds

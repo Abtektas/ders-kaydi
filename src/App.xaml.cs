@@ -1,9 +1,9 @@
 using System;
 using System.Threading;
 using System.Windows;
-using static DersKaydi.Texts;
+using static Lectsave.Texts;
 
-namespace DersKaydi;
+namespace Lectsave;
 
 public partial class App : Application
 {
@@ -13,7 +13,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        _singleInstance = new Mutex(true, @"Local\DersKaydi", out bool isFirst);
+        _singleInstance = new Mutex(true, @"Local\Lectsave", out bool isFirst);
         if (!isFirst)
         {
             MessageBox.Show(T($"{AppName} is already open.", $"{AppName} zaten açık."), AppName, MessageBoxButton.OK, MessageBoxImage.Information);

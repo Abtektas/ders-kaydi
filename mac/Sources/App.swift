@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct DersKaydiApp: App {
+struct LectsaveApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     init() {
@@ -10,7 +10,7 @@ struct DersKaydiApp: App {
     }
 
     var body: some Scene {
-        Window("Ders Kaydı", id: "main") {
+        Window(appName, id: "main") {
             MainView(model: delegate.model)
         }
         .windowResizability(.contentSize)
@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model.saveName()
             return .terminateNow
         case .converting:
-            guard ask("Dönüştürme sürüyor. Yarıda bırakıp çıkmak istiyor musunuz?", yes: "Çık", no: "Bekle") else {
+            guard ask(T("A video is still being converted. Stop and quit?", "Dönüştürme sürüyor. Yarıda bırakıp çıkmak istiyor musunuz?"), yes: T("Quit", "Çık"), no: T("Wait", "Bekle")) else {
                 return .terminateCancel
             }
         case .starting, .finishing, .recording:
@@ -67,5 +67,6 @@ func showError(_ what: String, _ detail: String) {
     alert.alertStyle = .warning
     alert.messageText = what
     alert.informativeText = detail
+    alert.addButton(withTitle: T("OK", "Tamam"))
     alert.runModal()
 }

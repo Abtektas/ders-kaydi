@@ -9,7 +9,7 @@ final class Strip: NSPanel {
         let content = NSHostingController(rootView: StripView(model: model))
         content.sizingOptions = .preferredContentSize
         contentViewController = content
-        title = "Kayıt sürüyor"
+        title = T("Recording", "Kayıt sürüyor")
         isReleasedWhenClosed = false
         isMovableByWindowBackground = true
         isOpaque = false
@@ -36,19 +36,19 @@ private struct StripView: View {
                 Text(model.clock).font(.title2.weight(.semibold).monospacedDigit())
                 if model.recordsMicrophone {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Mikrofon").font(.caption).foregroundStyle(.secondary)
+                        Text(T("Microphone", "Mikrofon")).font(.caption).foregroundStyle(.secondary)
                         ProgressView(value: min(1, model.level)).tint(.green).frame(width: 70)
                     }
-                    .help("Siz konuşurken bu çubuk hareket eder")
+                    .help(T("This bar moves while you speak", "Siz konuşurken bu çubuk hareket eder"))
                 }
-                Button("Lazer (⌃⌥L)") { model.toggleLaser() }
+                Button(T("Laser (⌃⌥L)", "Lazer (⌃⌥L)")) { model.toggleLaser() }
                     .tint(model.laserOn ? .record : nil).buttonStyle(.bordered)
                     .accessibilityIdentifier("LaserButton")
-                Button { model.togglePause() } label: { Text(model.isPaused ? "Devam et" : "Duraklat").frame(width: 70) }
+                Button { model.togglePause() } label: { Text(model.isPaused ? T("Resume", "Devam et") : T("Pause", "Duraklat")).frame(width: 70) }
                     .disabled(model.isPausing).accessibilityIdentifier("PauseButton")
                 // Drawn here because macOS turns its own coloured buttons grey in a window that is not in front.
                 Button { model.stop() } label: {
-                    Text("Kaydı bitir").fontWeight(.semibold).foregroundStyle(.white)
+                    Text(T("Finish", "Kaydı bitir")).fontWeight(.semibold).foregroundStyle(.white)
                         .padding(.horizontal, 12).padding(.vertical, 6)
                         .background(Color.record, in: RoundedRectangle(cornerRadius: 7))
                 }

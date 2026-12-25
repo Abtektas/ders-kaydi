@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using static DersKaydi.Texts;
+using static Lectsave.Texts;
 
-namespace DersKaydi;
+namespace Lectsave;
 
 /// <summary>A connected screen, with the graphics card and output numbers FFmpeg needs to capture it.</summary>
 internal sealed class Display

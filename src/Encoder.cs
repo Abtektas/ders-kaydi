@@ -1,7 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace DersKaydi;
+namespace Lectsave;
 
 /// <summary>Picks the best video encoder that really works on this computer.</summary>
 internal static class Encoder

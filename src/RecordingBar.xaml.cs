@@ -5,9 +5,9 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
-using static DersKaydi.Texts;
+using static Lectsave.Texts;
 
-namespace DersKaydi;
+namespace Lectsave;
 
 /// <summary>The small strip shown while recording. It is visible to the teacher but not in the video.</summary>
 internal partial class RecordingBar : Window
@@ -60,7 +60,7 @@ internal partial class RecordingBar : Window
         base.OnSourceInitialized(e);
         var source = (HwndSource)PresentationSource.FromVisual(this)!;
         // The test shows the strip once, to take its picture.
-        if (Environment.GetEnvironmentVariable("DERSKAYDI_SHOW_STRIP") != "1")
+        if (Environment.GetEnvironmentVariable("LECTSAVE_SHOW_STRIP") != "1")
             Native.HideFromCapture(source.Handle);
         source.AddHook(OnMessage);
         if (!Native.RegisterHotKey(source.Handle, LaserHotKey, Native.MOD_NOREPEAT, Native.VK_F9))

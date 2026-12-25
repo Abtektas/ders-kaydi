@@ -192,7 +192,7 @@ Convert-Last $codec
 # --- An interrupted lesson must survive ---
 if ($Part -contains 'Interrupt') {
 $null = $app.CloseMainWindow(); $null = $app.WaitForExit(10000)
-$env:DERSKAYDI_SHOW_STRIP = '1'
+$env:LECTSAVE_SHOW_STRIP = '1'
 $app = Start-Process $Exe -PassThru
 $null = Find-Element 'StartButton' 60
 $count = (Get-Videos).Count

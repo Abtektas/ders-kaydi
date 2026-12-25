@@ -13,7 +13,7 @@ struct MainView: View {
             choices.disabled(model.phase != .idle)
 
             Button { model.start() } label: {
-                Text("Kaydı başlat").font(.title2.weight(.semibold)).foregroundStyle(.white)
+                Text(T("Start recording", "Kaydı başlat")).font(.title2.weight(.semibold)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
                     .background(Color.record.opacity(model.phase == .idle ? 1 : 0.4), in: RoundedRectangle(cornerRadius: 10))
             }
@@ -25,10 +25,15 @@ struct MainView: View {
             if !model.busyText.isEmpty { busy }
 
             HStack(spacing: 12) {
-                wide("Kayıtlarım") { model.openFolder() }
-                wide("Video dönüştür") { model.convert() }.disabled(model.phase != .idle)
+                wide(T("My recordings", "Kayıtlarım")) { model.openFolder() }
+                wide(T("Convert video", "Video dönüştür")) { model.convert() }.disabled(model.phase != .idle)
                     .accessibilityIdentifier("ConvertButton")
             }
+
+            // Names the other language in that language, for someone who cannot read this one.
+            Button(T("Türkçe", "English")) { model.changeLanguage() }
+                .buttonStyle(.link).frame(maxWidth: .infinity).disabled(model.phase != .idle)
+                .accessibilityIdentifier("LanguageButton")
         }
         .font(.system(size: 15))
         .controlSize(.large)
@@ -38,41 +43,41 @@ struct MainView: View {
             // Ready to type a name over the suggested one.
             if phase == .idle, model.result != nil { DispatchQueue.main.async { editingName = true } }
         }
-        // A typed name counts even without pressing "Kaydet".
+        // A typed name counts even without pressing T("Save", "Kaydet").
         .onChange(of: editingName) { _, editing in if !editing { model.saveName() } }
     }
 
     @ViewBuilder private var choices: some View {
         if model.screens.count > 1 {
-            Picker("Ekran", selection: $model.screen) { ForEach(model.screens) { Text($0.name).tag($0.id) } }
+            Picker(T("Screen", "Ekran"), selection: $model.screen) { ForEach(model.screens) { Text($0.name).tag($0.id) } }
         }
-        toggle("Mikrofon", $model.useMicrophone).disabled(model.microphones.isEmpty)
+        toggle(T("Microphone", "Mikrofon"), $model.useMicrophone).disabled(model.microphones.isEmpty)
         if model.microphones.isEmpty {
-            Text("Takılı mikrofon bulunamadı.").font(.callout).foregroundStyle(.secondary)
+            Text(T("No microphone is connected.", "Takılı mikrofon bulunamadı.")).font(.callout).foregroundStyle(.secondary)
         } else {
-            Picker("Kullanılacak mikrofon", selection: $model.microphone) {
+            Picker(T("Microphone to use", "Kullanılacak mikrofon"), selection: $model.microphone) {
                 ForEach(model.microphones) { Text($0.name).tag($0.id) }
             }
             .labelsHidden()
             .disabled(!model.useMicrophone)
         }
-        toggle("Bilgisayarın sesi", $model.useComputerSound).accessibilityIdentifier("ComputerSoundSwitch")
-        toggle("Lazer işaretçi", $model.laserAtStart)
+        toggle(T("Computer sound", "Bilgisayarın sesi"), $model.useComputerSound).accessibilityIdentifier("ComputerSoundSwitch")
+        toggle(T("Laser pointer", "Lazer işaretçi"), $model.laserAtStart)
     }
 
     private var finished: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(model.resultText).fixedSize(horizontal: false, vertical: true)
-            Text("Dosya adı")
+            Text(T("File name", "Dosya adı"))
             HStack {
-                TextField("Dosya adı", text: $model.name).textFieldStyle(.roundedBorder).labelsHidden()
+                TextField(T("File name", "Dosya adı"), text: $model.name).textFieldStyle(.roundedBorder).labelsHidden()
                     .focused($editingName).onSubmit { model.saveName() }.accessibilityIdentifier("NameBox")
-                Button("Kaydet") { model.saveName() }.accessibilityIdentifier("SaveNameButton")
+                Button(T("Save", "Kaydet")) { model.saveName() }.accessibilityIdentifier("SaveNameButton")
             }
             if model.nameProblem {
-                Text("Ad değiştirilemedi. Başka bir ad deneyin.").font(.callout).foregroundStyle(Color.record)
+                Text(T("The name could not be changed. Try another one.", "Ad değiştirilemedi. Başka bir ad deneyin.")).font(.callout).foregroundStyle(Color.record)
             }
-            wide("Videoyu izle") { model.play() }.accessibilityIdentifier("PlayButton")
+            wide(T("Watch video", "Videoyu izle")) { model.play() }.accessibilityIdentifier("PlayButton")
         }
     }
 
@@ -81,7 +86,7 @@ struct MainView: View {
             Text(model.busyText)
             if let progress = model.progress, model.phase == .converting {
                 ProgressView(value: progress)
-                Button("Vazgeç") { model.cancelConversion() }.frame(maxWidth: .infinity, alignment: .trailing)
+                Button(T("Cancel", "Vazgeç")) { model.cancelConversion() }.frame(maxWidth: .infinity, alignment: .trailing)
             } else {
                 ProgressView().progressViewStyle(.linear)
             }

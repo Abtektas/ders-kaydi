@@ -8,9 +8,9 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using Microsoft.Win32;
-using static DersKaydi.Texts;
+using static Lectsave.Texts;
 
-namespace DersKaydi;
+namespace Lectsave;
 
 public partial class MainWindow : Window
 {

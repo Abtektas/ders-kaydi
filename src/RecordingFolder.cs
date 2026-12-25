@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using static DersKaydi.Texts;
+using static Lectsave.Texts;
 
-namespace DersKaydi;
+namespace Lectsave;
 
 /// <summary>
 /// Holds a recording while it is being made, as parts numbered 1.mp4, 2.mp4 and so on. A pause starts a new part.

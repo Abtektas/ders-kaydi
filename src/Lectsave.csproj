@@ -12,11 +12,11 @@
     <Platform>x64</Platform>
     <PlatformTarget>x64</PlatformTarget>
     <DebugType>embedded</DebugType>
-    <RootNamespace>DersKaydi</RootNamespace>
-    <AssemblyName>DersKaydi</AssemblyName>
-    <AssemblyTitle>Ders Kaydı</AssemblyTitle>
-    <Product>Ders Kaydı</Product>
-    <Version>1.2.0</Version>
+    <RootNamespace>Lectsave</RootNamespace>
+    <AssemblyName>Lectsave</AssemblyName>
+    <AssemblyTitle>Lectsave</AssemblyTitle>
+    <Product>Lectsave</Product>
+    <Version>1.3.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>

@@ -7,7 +7,7 @@ using System.Threading;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 
-namespace DersKaydi;
+namespace Lectsave;
 
 internal sealed class Microphone
 {

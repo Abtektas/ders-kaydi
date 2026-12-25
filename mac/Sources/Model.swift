@@ -21,6 +21,7 @@ final class Model: ObservableObject {
     @Published private(set) var progress: Double?
     @Published private(set) var result: URL?
     @Published private(set) var resultText = ""
+    private var resultMessage: () -> String = { "" }
     @Published var name = ""
     @Published private(set) var nameProblem = false
 
@@ -56,9 +57,9 @@ final class Model: ObservableObject {
 
     var busyText: String {
         switch phase {
-        case .starting: "Kayıt başlıyor…"
-        case .finishing: "Video hazırlanıyor…"
-        case .converting: progress.map { "Video dönüştürülüyor… %\(Int($0 * 100))" } ?? "Video inceleniyor…"
+        case .starting: T("Starting…", "Kayıt başlıyor…")
+        case .finishing: T("Preparing the video…", "Video hazırlanıyor…")
+        case .converting: progress.map { T("Converting the video… \(Int($0 * 100))%", "Video dönüştürülüyor… %\(Int($0 * 100))") } ?? T("Checking the video…", "Video inceleniyor…")
         case .idle, .recording: ""
         }
     }
@@ -104,11 +105,11 @@ final class Model: ObservableObject {
             await recorder?.cancel()
             strip.close()
             window?.makeKeyAndOrderFront(nil)
-            showError("Kayıt başlatılamadı.", error.localizedDescription)
+            showError(T("Recording could not start.", "Kayıt başlatılamadı."), error.localizedDescription)
             return
         }
 
-        awake = ProcessInfo.processInfo.beginActivity(options: [.idleDisplaySleepDisabled, .userInitiated], reason: "Ders kaydı")
+        awake = ProcessInfo.processInfo.beginActivity(options: [.idleDisplaySleepDisabled, .userInitiated], reason: "Recording a lesson")
         (isPaused, warning, clock, lastSound, lastPicture) = (false, nil, "00:00", Date(), Date())
         phase = .recording
         setLaser(laserAtStart)
@@ -133,10 +134,10 @@ final class Model: ObservableObject {
         NSApp.activate(ignoringOtherApps: true)
         do {
             try await recorder.finish()
-            show(try Videos.finish(recordingFile), "Video hazır")
+            show(try Videos.finish(recordingFile), { T("The video is ready", "Video hazır") })
         } catch {
             // What was written stays playable.
-            showError("Kayıt beklenmedik şekilde bitti. O ana kadarki video saklandı.", error.localizedDescription)
+            showError(T("The recording ended unexpectedly. The video up to that moment was kept.", "Kayıt beklenmedik şekilde bitti. O ana kadarki video saklandı."), error.localizedDescription)
             await repair([recordingFile])
         }
         (self.recorder, strip) = (nil, nil)
@@ -175,8 +176,8 @@ final class Model: ObservableObject {
         // A working microphone always picks up some noise. Total silence means it is muted, unplugged or blocked.
         if status.microphonePeak > 0.0005 || isPaused || !recordsMicrophone { lastSound = Date() }
         if status.seesScreen || isPaused { lastPicture = Date() }
-        warning = lastPicture.timeIntervalSinceNow < -4 ? "macOS şu an ekranı kaydettirmiyor. Kayıt kendiliğinden devam edecek."
-            : lastSound.timeIntervalSinceNow < -6 ? "Mikrofondan ses gelmiyor. Mikrofonun takılı ve açık olduğuna bakın."
+        warning = lastPicture.timeIntervalSinceNow < -4 ? T("macOS does not allow recording the screen right now. Recording will continue by itself.", "macOS şu an ekranı kaydettirmiyor. Kayıt kendiliğinden devam edecek.")
+            : lastSound.timeIntervalSinceNow < -6 ? T("The microphone is silent. Check that it is connected and switched on.", "Mikrofondan ses gelmiyor. Mikrofonun takılı ve açık olduğuna bakın.")
             : nil
     }
 
@@ -184,21 +185,21 @@ final class Model: ObservableObject {
 
     private func hasPermissions(microphone: Bool) async -> Bool {
         if microphone, !(await AVCaptureDevice.requestAccess(for: .audio)) {
-            openSettings("Privacy_Microphone", "Mikrofon izni kapalı.",
-                         "Açılan ayarlarda Ders Kaydı'nın yanındaki düğmeyi açın. Mikrofonsuz kaydetmek için Mikrofon seçeneğini kapatın.")
+            openSettings("Privacy_Microphone", T("Lectsave is not allowed to use the microphone.", "Mikrofon izni kapalı."),
+                         T("Turn on the switch next to Lectsave in the settings. To record without a microphone, turn off the Microphone option.", "Açılan ayarlarda Lectsave'in yanındaki düğmeyi açın. Mikrofonsuz kaydetmek için Mikrofon seçeneğini kapatın."))
             return false
         }
         if !CGPreflightScreenCaptureAccess() {
             CGRequestScreenCaptureAccess()
-            openSettings("Privacy_ScreenCapture", "Ekranı kaydetmek için izniniz gerekiyor.",
-                         "Bu izin bir kez verilir. Açılan ayarlarda Ders Kaydı'nın yanındaki düğmeyi açın, sonra programı kapatıp yeniden açın.")
+            openSettings("Privacy_ScreenCapture", T("Lectsave needs your permission to record the screen.", "Ekranı kaydetmek için izniniz gerekiyor."),
+                         T("Turn on the switch next to Lectsave in the settings. Then quit Lectsave and open it again. You only do this once.", "Bu izin bir kez verilir. Açılan ayarlarda Lectsave'in yanındaki düğmeyi açın, sonra programı kapatıp yeniden açın."))
             return false
         }
         return true
     }
 
     private func openSettings(_ page: String, _ what: String, _ how: String) {
-        if ask(what, detail: how, yes: "Ayarları aç", no: "Vazgeç") {
+        if ask(what, detail: how, yes: T("Open settings", "Ayarları aç"), no: T("Cancel", "Vazgeç")) {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(page)")!)
         }
     }
@@ -207,7 +208,7 @@ final class Model: ObservableObject {
         let home = FileManager.default.homeDirectoryForCurrentUser
         let free = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
         return (free ?? .max) > 5 << 30
-            || ask("Bilgisayarda az yer kalmış.", detail: "Uzun bir ders sığmayabilir. Yine de başlansın mı?", yes: "Başla", no: "Vazgeç")
+            || ask(T("The disk is almost full.", "Bilgisayarda az yer kalmış."), detail: T("A long lesson may not fit. Start anyway?", "Uzun bir ders sığmayabilir. Yine de başlansın mı?"), yes: T("Start", "Başla"), no: T("Cancel", "Vazgeç"))
     }
 
     // MARK: - Finished videos
@@ -219,22 +220,35 @@ final class Model: ObservableObject {
 
     private func repair(_ files: [URL]) async {
         for file in files where await Videos.isH265(file) != nil {
-            if let video = try? Videos.finish(file) { show(video, "Yarım kalan kayıt kurtarıldı") }
+            if let video = try? Videos.finish(file) { show(video, { T("An interrupted recording was saved", "Yarım kalan kayıt kurtarıldı") }) }
         }
     }
 
-    private func show(_ video: URL, _ message: String) {
-        let size = (try? video.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+    private func show(_ video: URL, _ message: @escaping () -> String) {
         result = video
-        resultText = "\(message): \(video.lastPathComponent) (\(String(format: "%.1f", Double(size) / 1_048_576)) MB)"
+        resultMessage = message
+        updateResultText()
         name = video.baseName
         nameProblem = false
+    }
+
+    private func updateResultText() {
+        guard let result else { return }
+        let size = (try? result.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        resultText = "\(resultMessage()): \(result.lastPathComponent) (\(String(format: "%.1f", Double(size) / 1_048_576)) MB)"
+    }
+
+    /// Switches between English and Turkish.
+    func changeLanguage() {
+        objectWillChange.send()
+        Language.change(to: Language.current == .turkish ? .english : .turkish)
+        updateResultText()
     }
 
     func saveName() {
         guard let result, name != result.baseName else { return }
         do {
-            show(try Videos.rename(result, to: name), "Ad kaydedildi")
+            show(try Videos.rename(result, to: name), { T("Name saved", "Ad kaydedildi") })
         } catch {
             nameProblem = true
         }
@@ -256,7 +270,7 @@ final class Model: ObservableObject {
         guard phase == .idle else { return }
         saveName()
         let panel = NSOpenPanel()
-        panel.message = "Dönüştürülecek videoyu seçin"
+        panel.message = T("Choose a video to convert", "Dönüştürülecek videoyu seçin")
         panel.allowedContentTypes = [.mpeg4Movie]
         panel.directoryURL = result ?? Videos.folder
         guard panel.runModal() == .OK, let input = panel.url else { return }
@@ -266,11 +280,12 @@ final class Model: ObservableObject {
 
     private func convert(_ input: URL) async {
         guard let isH265 = await Videos.isH265(input) else {
-            showError("Video dönüştürülemedi.", "Bu dosya okunabilir bir video değil.")
+            showError(T("The video could not be converted.", "Video dönüştürülemedi."), T("This file is not a readable video.", "Bu dosya okunabilir bir video değil."))
             return
         }
-        guard ask(isH265 ? "Her cihazda açılan H.264 kopyası hazırlansın mı?" : "Daha az yer kaplayan H.265 kopyası hazırlansın mı?",
-                  detail: "Bu video \(isH265 ? "H.265" : "H.264") biçiminde. Asıl video silinmez.", yes: "Hazırla", no: "Vazgeç"),
+        guard ask(isH265 ? T("Make an H.264 copy that plays on every device?", "Her cihazda açılan H.264 kopyası hazırlansın mı?") : T("Make a smaller H.265 copy?", "Daha az yer kaplayan H.265 kopyası hazırlansın mı?"),
+                  detail: T("This video is in \(isH265 ? "H.265" : "H.264"). The original stays.",
+                            "Bu video \(isH265 ? "H.265" : "H.264") biçiminde. Asıl video silinmez."), yes: T("Make a copy", "Hazırla"), no: T("Cancel", "Vazgeç")),
               let export = AVAssetExportSession(asset: AVURLAsset(url: input), presetName: isH265
                   ? AVAssetExportPreset1920x1080 : AVAssetExportPresetHEVC1920x1080) else { return }
         let output = Videos.freeName(input.deletingLastPathComponent()
@@ -280,7 +295,7 @@ final class Model: ObservableObject {
         export.shouldOptimizeForNetworkUse = true
         self.export = export
         progress = 0
-        let awake = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Dönüştürme")
+        let awake = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Converting a video")
         let timer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.progress = self?.export.map { Double($0.progress) } }
         }
@@ -289,12 +304,12 @@ final class Model: ObservableObject {
         ProcessInfo.processInfo.endActivity(awake)
         self.export = nil
         if export.status == .completed {
-            show(output, "Dönüştürüldü")
+            show(output, { T("Converted", "Dönüştürüldü") })
             return
         }
         try? FileManager.default.removeItem(at: output)
         if export.status == .failed {
-            showError("Video dönüştürülemedi.", export.error?.localizedDescription ?? "")
+            showError(T("The video could not be converted.", "Video dönüştürülemedi."), export.error?.localizedDescription ?? "")
         }
     }
 

@@ -1,4 +1,4 @@
-# Downloads the FFmpeg that is embedded in DersKaydi.exe, pinned to a version and its SHA-256.
+# Downloads the FFmpeg that is embedded in Lectsave.exe, pinned to a version and its SHA-256.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
