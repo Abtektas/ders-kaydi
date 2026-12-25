@@ -28,9 +28,12 @@ check "$2: beeps recorded" "$(is "$count>=$3")" "$count pairs"
 # GitHub's virtual screen draws late or skips some flashes, so one pair says little. The middle one counts.
 middle=$(echo "$offsets" | sort -n | awk '{a[NR]=$1}END{print a[int((NR+1)/2)]}')
 check "$2: in sync" "$(is "${middle:-999}<200 && ${middle:-999}>-200")" "$middle ms in the middle"
-# The page beeps every 2 s exactly. Only the pause may break that.
-uneven=$(echo "$beeps" | awk 'NR>1{d=$1-p-2;if(d>0.02||d<-0.02)n++}{p=$1}END{print n+0}')
-check "$2: steady" "$(is "$uneven<=$4")" "$uneven uneven gaps between beeps"
+# The page beeps every 2 s. When it is late once, the next beep is on time again, 4 s after the one before. Sound that
+# the recorder loses moves all later beeps, as the pause does. The end of the file is not a beep.
+end=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$1")
+uneven=$(echo "$beeps" | awk -v end="$end" 'function off(d){return d>0.02||d<-0.02} $1>end-0.05{next}
+    NR>1&&off($1-p-2)&&(NR==2||off($1-q-4)){n++}{q=p;p=$1}END{print n+0}')
+check "$2: steady" "$(is "$uneven<=$4")" "$uneven breaks in the rhythm"
 }
 sync "$f" "Computer sound" 12 2
 sync "$1/microphone.mp4" "Microphone" 4 1
