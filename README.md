@@ -23,7 +23,35 @@ The programs are not signed with a paid certificate, so the first start needs an
 - **Windows:** if SmartScreen appears, choose "More info", then "Run anyway".
 - **Mac:** unzip, move the app to Applications and open it once. Then choose "Open Anyway" in System Settings > Privacy & Security. The app asks for the microphone and for screen recording. After you allow screen recording, quit the app and open it again.
 
-A MacBook screen is taller than 16:9. The whole screen is recorded, with narrow black bars at the sides. If small text is hard to read, choose "Larger Text" in System Settings > Displays before recording.
+## Before the first real lesson
+
+This is a trial version. **Make a 5-minute test recording on your own computer first**, then watch it and check that the text is sharp, your voice is clear, and sound and picture match.
+
+The automatic tests run on GitHub's virtual machines. These things have not been tested yet:
+
+- a real microphone
+- a lesson longer than about a minute
+- recording with a graphics card on Windows, which includes live H.265
+- a MacBook's own screen, and the permission steps of the first start on a Mac
+- more than one screen
+
+## Using it
+
+| Situation | What to do |
+| --- | --- |
+| Explaining slides or a document | Turn on the microphone and, if you like, the laser pointer. The small control strip stays out of the video. |
+| Playing a video or sound in the lesson | Also turn on the computer's sound ("Bilgisayarın sesi"). Use headphones, or the microphone records the speakers a second time. |
+| Taking a break | Press "Duraklat" (pause) and later "Devam et" (resume). The break is left out of the video. |
+| More than one screen | Choose the screen before you start. Only that one is recorded. |
+| Recording an online class | Ask the participants first. Their voices are part of the computer's sound. |
+| Students cannot open the video | It is probably H.265. "Video dönüştür" makes an H.264 copy, which is larger but plays almost everywhere. |
+| The computer or the program stopped during a lesson | Open the program again. It repairs the recording, but the last seconds can be missing. |
+
+Good to know:
+
+- Everything on the chosen screen is recorded, also notifications and private messages. Turn on Do Not Disturb and close what students should not see.
+- The strip warns when the microphone is silent for a few seconds. Check it before you go on.
+- A MacBook screen is taller than 16:9. The whole screen is recorded, with narrow black bars at the sides. If small text is hard to read, choose "Larger Text" in System Settings > Displays before recording.
 
 ## Build
 
