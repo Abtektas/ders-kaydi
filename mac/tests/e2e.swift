@@ -12,7 +12,7 @@ func check(_ name: String, _ ok: Bool, _ detail: String) {
     print("\(ok ? "PASS" : "FAIL")  \(name): \(detail)")
     if !ok { failures += 1 }
 }
-func die(_ why: String) -> Never { print("FAIL  \(why)"); screenshot("failure"); app?.terminate(); exit(1) }
+func die(_ why: String) -> Never { print("FAIL  \(why)"); screenshot("failure"); if let app { shell("/usr/bin/sample", ["\(app.processIdentifier)", "2", "-file", "\(out)/sample.txt"]) }; app?.terminate(); exit(1) }
 func shell(_ path: String, _ args: [String]) { let p = Process(); p.launchPath = path; p.arguments = args; try? p.run(); p.waitUntilExit() }
 func screenshot(_ name: String) { shell("/usr/sbin/screencapture", ["-x", "\(out)/\(name).png"]) }
 

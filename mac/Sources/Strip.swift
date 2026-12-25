@@ -46,8 +46,13 @@ private struct StripView: View {
                     .accessibilityIdentifier("LaserButton")
                 Button { model.togglePause() } label: { Text(model.isPaused ? "Devam et" : "Duraklat").frame(width: 70) }
                     .disabled(model.isPausing).accessibilityIdentifier("PauseButton")
-                Button("Kaydı bitir") { model.stop() }
-                    .tint(.record).buttonStyle(.borderedProminent)
+                // Drawn here because macOS turns its own coloured buttons grey in a window that is not in front.
+                Button { model.stop() } label: {
+                    Text("Kaydı bitir").fontWeight(.semibold).foregroundStyle(.white)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(Color.record, in: RoundedRectangle(cornerRadius: 7))
+                }
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("StopButton")
             }
             .disabled(model.phase != .recording)
