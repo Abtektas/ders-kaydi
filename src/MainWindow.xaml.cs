@@ -18,20 +18,26 @@ public partial class MainWindow : Window
     private const long LowDiskSpace = 5L * 1024 * 1024 * 1024;
 
     private CancellationTokenSource? _conversion;
+    private CancellationTokenSource? _download;
+    private Updater? _update;
+    private readonly bool _justUpdated;
     private bool _busy;
     private bool _closeWhenIdle;
     private readonly DispatcherTimer _confirmation = new() { Interval = TimeSpan.FromSeconds(3) };
     private string? _result;
     private Func<string> _resultMessage = () => "";
 
-    public MainWindow()
+    public MainWindow(bool justUpdated)
     {
         InitializeComponent();
+        _justUpdated = justUpdated;
+        ShowUpdateText();
         _confirmation.Tick += (_, _) => ShowNamePart(SavedName);
         Loaded += async (_, _) =>
         {
             RefreshDevices();
             _ = Encoder.FindBestAsync();
+            _ = LookForUpdateAsync();
             await RepairInterruptedAsync();
         };
         // Picks up a microphone or projector that was plugged in while the window was in the background.
@@ -53,6 +59,12 @@ public partial class MainWindow : Window
             e.Cancel = _conversion != null;
             if (_closeWhenIdle)
                 _conversion?.Cancel();
+        }
+        else if (_download != null)
+        {
+            // Nothing is lost: the old version stays, and SetIdle closes the window.
+            e.Cancel = _closeWhenIdle = true;
+            _download.Cancel();
         }
         else if (_busy)
         {
@@ -218,7 +230,68 @@ public partial class MainWindow : Window
         }
     }
 
-    private void CancelConversion(object sender, RoutedEventArgs e) => _conversion?.Cancel();
+    private void CancelWork(object sender, RoutedEventArgs e)
+    {
+        _conversion?.Cancel();
+        _download?.Cancel();
+    }
+
+    private async Task LookForUpdateAsync()
+    {
+        try
+        {
+            await Updater.RemoveOldVersionAsync();
+            _update = await Updater.FindAsync();
+        }
+        catch (Exception ex)
+        {
+            // Perhaps there is no internet. That is no reason to disturb a lesson.
+            Trace.WriteLine(ex);
+        }
+        ShowUpdateText();
+    }
+
+    private void ShowUpdateText()
+    {
+        UpdateText.Text = _update != null
+            ? T($"Version {_update.Version} is available.", $"Yeni sürüm var: {_update.Version}")
+            : T($"{AppName} is updated to version {Updater.CurrentVersion}.", $"{AppName} güncellendi. Sürüm: {Updater.CurrentVersion}");
+        UpdatePanel.Visibility = _update != null || _justUpdated ? Visibility.Visible : Visibility.Collapsed;
+        UpdateButton.Visibility = _update != null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Nothing can be recorded meanwhile, and the button is out of reach during a recording.</summary>
+    private async void Update(object sender, RoutedEventArgs e)
+    {
+        if (_update == null || !TrySaveName())
+            return;
+        _download = new CancellationTokenSource();
+        SetBusy(T("Downloading the new version…", "Yeni sürüm indiriliyor…"), canCancel: true);
+        try
+        {
+            await _update.InstallAsync(new Progress<double>(value =>
+            {
+                BusyProgress.IsIndeterminate = false;
+                BusyProgress.Value = value;
+            }), _download.Token);
+            // The new version is waiting for this one to end.
+            Application.Current.Shutdown();
+            return;
+        }
+        catch (OperationCanceledException)
+        {
+            // The user chose this. This version stays.
+        }
+        catch (Exception ex)
+        {
+            App.ShowError(T("The update did not work. You can go on with this version.", "Güncelleme yapılamadı. Bu sürümü kullanmaya devam edebilirsiniz."), ex.Message);
+        }
+        _download.Dispose();
+        _download = null;
+        SetIdle();
+        if (_result != null)
+            ResultPanel.Visibility = Visibility.Visible;
+    }
 
     private void PlayResult(object sender, RoutedEventArgs e)
     {
@@ -267,6 +340,7 @@ public partial class MainWindow : Window
         // The texts that do not come straight from the window.
         RefreshDevices();
         ShowResultText();
+        ShowUpdateText();
     }
 
     private void EditName(object sender, RoutedEventArgs e) => EditName();
@@ -336,7 +410,7 @@ public partial class MainWindow : Window
     private void SetBusy(string message, bool canCancel = false)
     {
         _busy = true;
-        Choices.IsEnabled = StartButton.IsEnabled = ConvertButton.IsEnabled = LanguageButton.IsEnabled = false;
+        Choices.IsEnabled = StartButton.IsEnabled = ConvertButton.IsEnabled = LanguageButton.IsEnabled = UpdateButton.IsEnabled = false;
         ResultPanel.Visibility = Visibility.Collapsed;
         BusyPanel.Visibility = Visibility.Visible;
         BusyText.Text = message;
@@ -347,7 +421,7 @@ public partial class MainWindow : Window
     private void SetIdle()
     {
         _busy = false;
-        Choices.IsEnabled = StartButton.IsEnabled = ConvertButton.IsEnabled = LanguageButton.IsEnabled = true;
+        Choices.IsEnabled = StartButton.IsEnabled = ConvertButton.IsEnabled = LanguageButton.IsEnabled = UpdateButton.IsEnabled = true;
         BusyPanel.Visibility = Visibility.Collapsed;
         if (_closeWhenIdle)
             Close();

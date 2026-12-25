@@ -4,7 +4,8 @@
 param(
     [Parameter(Mandatory)] [string] $Exe,
     [Parameter(Mandatory)] [string] $FFmpegFolder,
-    [ValidateSet('Record', 'Convert', 'Interrupt')] [string[]] $Part = @('Record', 'Convert', 'Interrupt'),
+    [ValidateSet('Record', 'Convert', 'Interrupt', 'Update')] [string[]] $Part = @('Record', 'Convert', 'Interrupt'),
+    [string] $Updates, # for the Update part: what tests/update-files.sh wrote. The exe is then the old version.
     [string] $Out = 'out\e2e')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
@@ -81,6 +82,18 @@ public class Lesson : Form {
 Start-Sleep 2
 
 Write-Host "Screen: $([Windows.Forms.Screen]::PrimaryScreen.Bounds)"
+if ($Part -contains 'Update') {
+    $Updates = (Resolve-Path $Updates).Path
+    $place = (New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\my apps ğ").FullName
+    Copy-Item $Exe "$place\Lectsave.exe"
+    $Exe = "$place\Lectsave.exe"
+    $server = Start-Process python '-m', 'http.server', '8099', '--bind', '127.0.0.1', '--directory', "`"$Updates\site`"" -PassThru -WindowStyle Hidden -RedirectStandardError "$Out\server.txt"
+    function Offer($text, $program) {
+        Copy-Item "$Updates\$text" "$Updates\site\latest\download\update.txt" -Force
+        Copy-Item "$Updates\$program" "$Updates\site\download\v0.0.2\Lectsave.exe" -Force
+    }
+    Offer 'wrong.txt' 'Lectsave.exe'
+}
 $app = Start-Process $Exe -PassThru
 $start = Find-Element 'StartButton' 60
 Start-Sleep 1
@@ -220,6 +233,44 @@ $null = Find-Element 'PlayButton' 60
 $repaired = Probe (Get-Videos)[-1].FullName
 $length = [double]::Parse($repaired.format.duration, [Globalization.CultureInfo]::InvariantCulture)
 Check 'Interrupted lesson is repaired' ((Get-Videos).Count -eq $count + 1 -and $length -gt 10) ('{0:0.0} s' -f $length)
+}
+
+# --- The program replaces itself: a false update, a damaged one and a good one ---
+if ($Part -contains 'Update') {
+function Test-Element($id) { try { $null = Find-Element $id 1; $true } catch { $false } }
+function Get-Version { (Get-Item $Exe).VersionInfo.ProductVersion -replace '\+.*' }
+function Get-Place { (Get-ChildItem $place -Force | ForEach-Object Name) -join ' | ' }
+Start-Sleep 5
+$asked = [bool](Select-String -Path "$Out\server.txt" -SimpleMatch 'update.txt' -Quiet)
+Check 'A wrong signature is not offered' ($asked -and -not (Test-Element 'UpdateButton')) "asked for updates: $asked"
+$null = $app.CloseMainWindow(); $null = $app.WaitForExit(10000)
+
+Offer 'good.txt' 'damaged'
+$app = Start-Process $Exe -PassThru
+$null = Find-Element 'UpdateButton' 60
+Start-Sleep 1
+Screenshot 'ui-update.png'
+Press 'UpdateButton'
+Start-Sleep 6
+Screenshot 'ui-update-damaged.png'
+[Windows.Forms.SendKeys]::SendWait('{ENTER}')
+Start-Sleep 2
+Check 'A damaged download changes nothing' ((Get-Version) -eq '0.0.1' -and (Get-Place) -eq 'Lectsave.exe' -and -not $app.HasExited) "$(Get-Version), $(Get-Place)"
+
+Offer 'good.txt' 'Lectsave.exe'
+Press 'UpdateButton'
+Check 'The old version closes' ($app.WaitForExit(60000)) 'after the download'
+$until = (Get-Date).AddSeconds(30)
+do { Start-Sleep 1; $new = Get-Process Lectsave -ErrorAction SilentlyContinue | Where-Object Path -eq $Exe | Select-Object -First 1 } until ($new -or (Get-Date) -gt $until)
+if (-not $new) { throw "The new version did not open. In place: $(Get-Version)" }
+$app = $new
+$text = (Find-Element 'UpdateText' 60).Current.Name
+Check 'The new version opens by itself' ((Get-Version) -eq '0.0.2' -and $text -like '*0.0.2*') $text
+Start-Sleep 5
+Screenshot 'ui-updated.png'
+Check 'It offers no update any more' (-not (Test-Element 'UpdateButton')) ''
+Check 'The old version is gone' ((Get-Place) -eq 'Lectsave.exe') (Get-Place)
+Stop-Process -Id $server.Id
 }
 
 $null = $app.CloseMainWindow()

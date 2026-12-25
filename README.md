@@ -14,13 +14,13 @@ A small screen recorder for teachers, for Windows 10/11 and for Macs with Apple 
 - Converts a video between H.265 (smaller) and H.264 (plays everywhere) without touching the original.
 - Keeps an interrupted lesson playable and repairs it on the next start.
 
-Nothing is installed, no administrator rights are needed, and the program never uses the network. Videos stay on the computer, in the folder `Lesson Recordings` inside `Videos` (Windows) or `Movies` (Mac).
+Nothing is installed, no administrator rights are needed, and the program uses the internet only for its own updates. Videos stay on the computer, in the folder `Lesson Recordings` inside `Videos` (Windows) or `Movies` (Mac).
 
 New here? Start with [Download](#download), then [Your first recording](#your-first-recording).
 
 ## Download
 
-Get `Lectsave.exe` or `Lectsave-mac.zip` from [Releases](https://github.com/Abtektas/lectsave/releases). Each release lists the SHA-256 of its files, which GitHub Actions built from this repository.
+Get `Lectsave.exe` or `Lectsave-mac.zip` from [Releases](https://github.com/Abtektas/lectsave/releases). Each release lists the SHA-256 of its files. GitHub Actions built them from this repository, and the maker then signed the Mac app.
 
 The programs are not signed with a paid certificate, so the first start needs an extra step:
 
@@ -67,6 +67,15 @@ Good to know:
 - Everything on the chosen screen is recorded, also notifications and private messages. Turn on Do Not Disturb and close what students should not see.
 - The strip warns when the microphone is silent for a few seconds. Check it before you go on.
 - A MacBook screen is taller than 16:9. The whole screen is recorded, with narrow black bars at the sides. If small text is hard to read, choose "Larger Text" in System Settings > Displays before recording.
+
+## Updates
+
+When Lectsave opens, it asks GitHub whether there is a newer version. If there is one, "Update now" appears at the bottom of the window. One click downloads it, replaces the old version and opens Lectsave again. Your videos and settings stay as they are. Without internet, everything else works as usual.
+
+- Lectsave sends nothing about you or your videos. GitHub sees your IP address, as with any download.
+- The new version is not downloaded until you press the button, and an update cannot start during a recording.
+- Lectsave installs only newer versions that carry its maker's signature. The key for it is not on GitHub, so taking over the GitHub account is not enough to send you a false update.
+- Version 1.3 and older do not have this button. Download the newest version once by hand. On a Mac, macOS then asks for the permissions again. Later updates are signed as the same app, so macOS should keep them.
 
 ## Coming from "Ders Kaydı"
 

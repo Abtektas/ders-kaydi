@@ -16,7 +16,10 @@
     <AssemblyName>Lectsave</AssemblyName>
     <AssemblyTitle>Lectsave</AssemblyTitle>
     <Product>Lectsave</Product>
-    <Version>1.3.0</Version>
+    <Version Condition="'$(Version)' == ''">1.4.0</Version>
+    <!-- Where updates come from and whose signature they need. The update test sets its own. -->
+    <Releases Condition="'$(Releases)' == ''">https://github.com/Abtektas/lectsave/releases</Releases>
+    <UpdateCertificate Condition="'$(UpdateCertificate)' == ''">..\build\update.cer</UpdateCertificate>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
@@ -25,6 +28,9 @@
   <ItemGroup>
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" GeneratePathProperty="true" />
     <PackageReference Include="NAudio.Core" Version="2.2.1" GeneratePathProperty="true" />
+    <Reference Include="System.Net.Http" />
+    <AssemblyMetadata Include="Releases" Value="$(Releases)" />
+    <EmbeddedResource Include="$(UpdateCertificate)" LogicalName="update.cer" />
     <Resource Include="app.ico" />
     <EmbeddedResource Include="payload\*" LogicalName="payload/%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(PkgNAudio_Wasapi)/lib/netstandard2.0/NAudio.Wasapi.dll" LogicalName="payload/NAudio.Wasapi.dll" />

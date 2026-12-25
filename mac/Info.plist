@@ -9,8 +9,10 @@
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key><array><string>en</string><string>tr</string></array>
-    <key>CFBundleShortVersionString</key><string>1.3.0</string>
+    <key>CFBundleShortVersionString</key><string>1.4.0</string>
     <key>CFBundleVersion</key><string>1</string>
+    <!-- Where updates come from. The update test sets its own. -->
+    <key>Releases</key><string>https://github.com/Abtektas/lectsave/releases</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSMultipleInstancesProhibited</key><true/>
     <key>NSHighResolutionCapable</key><true/>

@@ -11,7 +11,7 @@
 - Videoyu H.265 (daha küçük) ve H.264 (her yerde açılır) arasında dönüştürür. Asıl video değişmez.
 - Yarıda kesilen dersi korur ve program yeniden açılınca onarır.
 
-Kurulum ve yönetici izni gerekmez, program interneti hiç kullanmaz. Videolar bilgisayarınızda kalır: Windows'ta `Videolar`, Mac'te `Filmler` içindeki `Ders Kayıtları` klasöründe.
+Kurulum ve yönetici izni gerekmez, program interneti yalnızca kendi güncellemeleri için kullanır. Videolar bilgisayarınızda kalır: Windows'ta `Videolar`, Mac'te `Filmler` içindeki `Ders Kayıtları` klasöründe.
 
 İlk kez mi kullanıyorsunuz? Önce [İndirme](#i̇ndirme), sonra [İlk kaydınız](#i̇lk-kaydınız) bölümünü okuyun.
 
@@ -64,6 +64,15 @@ Bilmekte yarar var:
 - Seçilen ekrandaki her şey kaydedilir, bildirimler ve özel mesajlar da. Rahatsız Etmeyin modunu açın, öğrencilerin görmemesi gerekenleri kapatın.
 - Mikrofondan birkaç saniye ses gelmezse şeritte uyarı çıkar. Devam etmeden mikrofonu kontrol edin.
 - MacBook ekranı 16:9'dan daha yüksektir. Ekranın tamamı kaydedilir, videonun yanlarında ince siyah boşluk kalır. Küçük yazılar zor okunuyorsa kayıttan önce Sistem Ayarları > Ekranlar bölümünde "Daha Büyük Metin"i seçin.
+
+## Güncelleme
+
+Lectsave açılınca GitHub'da daha yeni bir sürüm olup olmadığına bakar. Varsa pencerenin altında "Şimdi güncelle" düğmesi çıkar. Bir kez basmanız yeter: yeni sürüm iner, eskisinin yerine geçer ve Lectsave yeniden açılır. Videolarınız ve ayarlarınız olduğu gibi kalır. İnternet yoksa programın geri kalanı her zamanki gibi çalışır.
+
+- Lectsave sizinle veya videolarınızla ilgili hiçbir bilgi göndermez. GitHub, her indirmede olduğu gibi IP adresinizi görür.
+- Siz düğmeye basmadan yeni sürüm indirilmez, kayıt sırasında da güncelleme başlamaz.
+- Lectsave yalnızca yapımcısının imzasını taşıyan daha yeni sürümleri kurar. İmza anahtarı GitHub'da durmaz, bu yüzden GitHub hesabını ele geçiren biri size sahte bir güncelleme gönderemez.
+- 1.3 ve daha eski sürümlerde bu düğme yoktur. En yeni sürümü bir kez elle indirin. Mac'te macOS o zaman izinleri yeniden sorar. Sonraki güncellemeler aynı uygulama olarak imzalandığı için izinlerin kalması gerekir.
 
 ## "Ders Kaydı" sürümünden geçiş
 

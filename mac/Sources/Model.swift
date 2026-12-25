@@ -9,7 +9,7 @@ struct Choice: Identifiable, Hashable {
 final class Model: ObservableObject {
     /// What stands in the place of the file name: the box, for a moment that it was saved, and then the name itself.
     enum NamePart { case editor, confirmation, saved }
-    enum Phase { case idle, starting, recording, finishing, converting }
+    enum Phase { case idle, starting, recording, finishing, converting, updating }
 
     @Published private(set) var phase = Phase.idle
     @Published private(set) var screens: [Choice] = []
@@ -28,6 +28,9 @@ final class Model: ObservableObject {
     @Published private(set) var nameProblem = false
     @Published private(set) var namePart = NamePart.editor
     private var confirmation: Timer?
+
+    @Published private(set) var update: Update?
+    let justUpdated = CommandLine.arguments.contains(Update.justUpdated)
 
     // While recording
     @Published private(set) var clock = "00:00"
@@ -64,6 +67,7 @@ final class Model: ObservableObject {
         case .starting: T("Starting…", "Kayıt başlıyor…")
         case .finishing: T("Preparing the video…", "Video hazırlanıyor…")
         case .converting: progress.map { T("Converting the video… \(Int($0 * 100))%", "Video dönüştürülüyor… %\(Int($0 * 100))") } ?? T("Checking the video…", "Video inceleniyor…")
+        case .updating: T("Downloading the new version…", "Yeni sürüm indiriliyor…")
         case .idle, .recording: ""
         }
     }
@@ -332,6 +336,32 @@ final class Model: ObservableObject {
     }
 
     func cancelConversion() { export?.cancelExport() }
+
+    // MARK: - Updating
+
+    func lookForUpdate() async {
+        Update.removeOldVersion()
+        // Perhaps there is no internet. That is no reason to disturb a lesson.
+        update = try? await Update.find()
+    }
+
+    /// Nothing can be recorded meanwhile, and the button is out of reach during a recording.
+    func installUpdate() {
+        guard phase == .idle, let update else { return }
+        saveName()
+        guard !nameProblem else { return }
+        run(.updating) {
+            do {
+                try await update.install()
+                try Update.openAgainAfterQuitting()
+            } catch {
+                showError(T("The update did not work. You can go on with this version.", "Güncelleme yapılamadı. Bu sürümü kullanmaya devam edebilirsiniz."), error.localizedDescription)
+                return
+            }
+            self.phase = .idle
+            NSApp.terminate(nil)
+        }
+    }
 
     // MARK: - Work in progress
 

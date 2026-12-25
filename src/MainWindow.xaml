@@ -33,7 +33,7 @@
             <TextBlock x:Name="BusyText" TextWrapping="Wrap" />
             <ProgressBar x:Name="BusyProgress" Height="10" Maximum="1" Margin="0,8,0,0"
                          AutomationProperties.Name="{l:T En='Progress', Tr='İlerleme'}" />
-            <Button x:Name="CancelButton" Content="{l:T En='Cancel', Tr='Vazgeç'}" Click="CancelConversion" Margin="0,10,0,0" HorizontalAlignment="Right" />
+            <Button x:Name="CancelButton" Content="{l:T En='Cancel', Tr='Vazgeç'}" Click="CancelWork" Margin="0,10,0,0" HorizontalAlignment="Right" />
         </StackPanel>
 
         <StackPanel x:Name="ResultPanel" Visibility="Collapsed" Margin="0,18,0,0">
@@ -78,6 +78,15 @@
             <Button x:Name="FolderButton" Content="{l:T En='My recordings', Tr='Kayıtlarım'}" Click="OpenFolder" />
             <Button x:Name="ConvertButton" Grid.Column="2" Content="{l:T En='Convert video', Tr='Video dönüştür'}" Click="Convert" />
         </Grid>
+
+        <!-- At the bottom, because it can appear while someone is about to press a button. -->
+        <Border x:Name="UpdatePanel" Visibility="Collapsed" Margin="0,18,0,0" Padding="14,10" CornerRadius="8" Background="#EAF2FB">
+            <DockPanel>
+                <Button x:Name="UpdateButton" DockPanel.Dock="Right" Content="{l:T En='Update now', Tr='Şimdi güncelle'}" Click="Update"
+                        Background="{StaticResource Accent}" BorderBrush="{StaticResource Accent}" Foreground="White" FontSize="15" />
+                <TextBlock x:Name="UpdateText" FontSize="15" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </DockPanel>
+        </Border>
 
         <!-- Names the other language in that language, for someone who cannot read this one. -->
         <Button x:Name="LanguageButton" Content="{l:T En='Türkçe', Tr='English'}" Click="ChangeLanguage" Margin="0,12,0,-8"

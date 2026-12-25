@@ -5,6 +5,11 @@ struct LectsaveApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     init() {
+        // The version before asks this, to see that this one runs.
+        if CommandLine.arguments.contains("--version") {
+            print(Update.currentVersion, terminator: "")
+            exit(0)
+        }
         // The main window is hidden during a recording. After a crash macOS would restore it that way.
         UserDefaults.standard.register(defaults: ["ApplePersistenceIgnoreState": true])
     }
@@ -25,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.mainWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         Task { await model.repairInterrupted() }
+        Task { await model.lookForUpdate() }
     }
 
     // The main window is hidden during a recording, which must not count as closing it.
@@ -39,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard ask(T("A video is still being converted. Stop and quit?", "Dönüştürme sürüyor. Yarıda bırakıp çıkmak istiyor musunuz?"), yes: T("Quit", "Çık"), no: T("Wait", "Bekle")) else {
                 return .terminateCancel
             }
-        case .starting, .finishing, .recording:
+        case .starting, .finishing, .recording, .updating:
             break
         }
         // Finish the video or remove the partial copy first.

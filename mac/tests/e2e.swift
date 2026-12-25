@@ -1,12 +1,14 @@
 // Drives the finished app the way a person would, through the accessibility interface, next to a lesson-like page.
 // The page has small text to judge sharpness, and a square that flashes together with a beep to judge sync.
-// Usage: e2e <app executable> <output folder>, while "e2e --page" shows the page. The page has to be a program of its
+// Usage: e2e [--update] <app executable> <output folder> [<folder with the updates>], while "e2e --page" shows the page. The page has to be a program of its
 // own, opened by macOS: ScreenCaptureKit counts a program and the ones it started as one when it leaves out our strip.
 import AppKit
 import AVFoundation
 
 let isPage = CommandLine.arguments.contains("--page")
-let exe = isPage ? "" : CommandLine.arguments[1], out = isPage ? "" : CommandLine.arguments[2]
+let isUpdate = CommandLine.arguments.contains("--update")
+let given = CommandLine.arguments.dropFirst().filter { !$0.hasPrefix("--") }
+let exe = isPage ? "" : given[0], out = isPage ? "" : given[1]
 let videos = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies/Lesson Recordings")
 var failures = 0
 
@@ -69,6 +71,50 @@ func press(_ id: String, _ seconds: Double = 30) {
 func keys(_ command: String) { shell("/usr/bin/osascript", ["-e", "tell application \"System Events\" to \(command)"]) }
 func files() -> [String] { ((try? FileManager.default.contentsOfDirectory(atPath: videos.path)) ?? []).filter { $0.hasSuffix(".mp4") }.sorted() }
 
+func has(_ id: String, _ root: AXUIElement) -> Bool { (attribute(root, "AXWindows") as? [AXUIElement] ?? []).contains { search($0, id) != nil } }
+
+/// An installed version 0.0.1 meets a false update, a damaged one and a good one.
+func runUpdate() {
+    let files = FileManager.default, offers = given[2], bundle = String(exe.dropLast("/Contents/MacOS/Lectsave".count))
+    let place = (bundle as NSString).deletingLastPathComponent
+    func offer(_ text: String, _ program: String) {
+        for (from, to) in [(text, "latest/download/update.txt"), (program, "download/v0.0.2/Lectsave-mac.zip")] {
+            try? files.removeItem(atPath: "\(offers)/site/\(to)")
+            try! files.copyItem(atPath: "\(offers)/\(from)", toPath: "\(offers)/site/\(to)")
+        }
+    }
+    func version() -> String { NSDictionary(contentsOfFile: "\(bundle)/Contents/Info.plist")?["CFBundleShortVersionString"] as? String ?? "none" }
+    func inPlace() -> String { ((try? files.contentsOfDirectory(atPath: place)) ?? []).joined(separator: " | ") }
+
+    offer("wrong.txt", "Lectsave-mac.zip")
+    launch(); _ = find("StartButton", 60); sleep(5)
+    let asked = (try? String(contentsOfFile: "\(out)/server.txt", encoding: .utf8))?.contains("update.txt") == true
+    check("A wrong signature is not offered", asked && !has("UpdateButton", AXUIElementCreateApplication(app!.processIdentifier)), "asked for updates: \(asked)")
+    app!.terminate(); sleep(2)
+
+    offer("good.txt", "damaged")
+    launch(); _ = find("UpdateButton", 60); sleep(1); screenshot("ui-update"); press("UpdateButton"); sleep(4)
+    screenshot("ui-update-damaged"); keys("key code 36"); sleep(2)
+    check("A damaged download changes nothing", version() == "0.0.1" && inPlace() == "Lectsave.app" && app!.isRunning, "\(version()), \(inPlace())")
+
+    offer("good.txt", "Lectsave-mac.zip")
+    press("UpdateButton")
+    let until = Date() + 40
+    var new: NSRunningApplication?
+    while Date() < until, new == nil {
+        usleep(300_000)
+        if !app!.isRunning { new = NSRunningApplication.runningApplications(withBundleIdentifier: "io.github.abtektas.lectsave").first }
+    }
+    sleep(4); screenshot("ui-updated")
+    guard let new else { die("The new version did not open. In place: \(version())") }
+    let root = AXUIElementCreateApplication(new.processIdentifier)
+    check("The new version opens by itself", version() == "0.0.2" && has("StartButton", root) && has("UpdateText", root), version())
+    check("It offers no update any more", !has("UpdateButton", root), "")
+    check("The old version is gone", inPlace() == "Lectsave.app", inPlace())
+    new.terminate(); sleep(1)
+    exit(failures == 0 ? 0 : 1)
+}
+
 func run() {
     print("Screen capture allowed: \(CGPreflightScreenCaptureAccess()), accessibility: \(AXIsProcessTrusted()), microphone: \(AVCaptureDevice.authorizationStatus(for: .audio).rawValue)")
     print("Screen: \(NSScreen.main!.frame) x\(NSScreen.main!.backingScaleFactor), microphones: \(AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone, .external], mediaType: .audio, position: .unspecified).devices.map(\.localizedName))")
@@ -111,7 +157,7 @@ func run() {
 
 setbuf(stdout, nil)
 if !isPage {
-    Thread.detachNewThread(run)
+    Thread.detachNewThread(isUpdate ? runUpdate : run)
     RunLoop.main.run()
 }
 let ns = NSApplication.shared

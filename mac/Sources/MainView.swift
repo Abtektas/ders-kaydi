@@ -30,6 +30,9 @@ struct MainView: View {
                     .accessibilityIdentifier("ConvertButton")
             }
 
+            // At the bottom, because it can appear while someone is about to press a button.
+            if model.update != nil || model.justUpdated { update }
+
             // Names the other language in that language, for someone who cannot read this one.
             Button(T("Türkçe", "English")) { model.changeLanguage() }
                 .buttonStyle(.link).frame(maxWidth: .infinity).disabled(model.phase != .idle)
@@ -103,6 +106,20 @@ struct MainView: View {
             }
             wide(T("Watch video", "Videoyu izle")) { model.play() }.accessibilityIdentifier("PlayButton")
         }
+    }
+
+    private var update: some View {
+        HStack {
+            Text(model.update.map { T("Version \($0.version) is available.", "Yeni sürüm var: \($0.version)") }
+                ?? T("\(appName) is updated to version \(Update.currentVersion).", "\(appName) güncellendi. Sürüm: \(Update.currentVersion)"))
+                .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("UpdateText")
+            if model.update != nil {
+                Button(T("Update now", "Şimdi güncelle")) { model.installUpdate() }
+                    .buttonStyle(.borderedProminent).disabled(model.phase != .idle).accessibilityIdentifier("UpdateButton")
+            }
+        }
+        .padding(12)
+        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
     }
 
     private var savedName: String { model.result?.lastPathComponent ?? "" }

@@ -2,7 +2,7 @@ name: Mac
 
 on:
   push:
-    paths: [mac/**, .github/workflows/mac.yml]
+    paths: [mac/**, build/*.sh, build/update.cer, tests/update-files.sh, .github/workflows/mac.yml]
   workflow_dispatch:
 
 permissions:
@@ -56,6 +56,10 @@ jobs:
       - name: Check the video
         if: always()
         run: mac/tests/check.sh out/e2e
+
+      - name: Test an update
+        if: always()
+        run: mac/tests/update.sh out/e2e-driver out/e2e
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
