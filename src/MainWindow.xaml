@@ -1,56 +1,57 @@
 <Window x:Class="DersKaydi.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Ders Kaydı" Icon="app.ico" Width="460" SizeToContent="Height" ResizeMode="CanMinimize"
+        xmlns:l="clr-namespace:DersKaydi"
+        Title="{x:Static l:Texts.AppName}" Icon="app.ico" Width="460" SizeToContent="Height" ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen" Background="White" Foreground="{StaticResource Ink}"
         FontFamily="Segoe UI" FontSize="17">
     <StackPanel Margin="28,24">
         <StackPanel x:Name="Choices">
             <StackPanel x:Name="DisplayPanel" Margin="0,0,0,18">
-                <TextBlock Text="Kaydedilecek ekran" Margin="0,0,0,6" />
+                <TextBlock Text="{l:T En='Screen to record', Tr='Kaydedilecek ekran'}" Margin="0,0,0,6" />
                 <ComboBox x:Name="DisplayList" DisplayMemberPath="Name" Padding="10,8" FontSize="15"
-                          AutomationProperties.Name="Kaydedilecek ekran" />
+                          AutomationProperties.Name="{l:T En='Screen to record', Tr='Kaydedilecek ekran'}" />
             </StackPanel>
 
-            <CheckBox x:Name="MicrophoneSwitch" Style="{StaticResource Switch}" IsChecked="True" Content="Mikrofon" />
+            <CheckBox x:Name="MicrophoneSwitch" Style="{StaticResource Switch}" IsChecked="True" Content="{l:T En='Microphone', Tr='Mikrofon'}" />
             <ComboBox x:Name="MicrophoneList" DisplayMemberPath="Name" Margin="0,8,0,0" Padding="10,8" FontSize="15"
-                      AutomationProperties.Name="Kullanılacak mikrofon"
+                      AutomationProperties.Name="{l:T En='Microphone to use', Tr='Kullanılacak mikrofon'}"
                       IsEnabled="{Binding IsChecked, ElementName=MicrophoneSwitch}" />
             <TextBlock x:Name="NoMicrophone" Visibility="Collapsed" Margin="0,4,0,0" FontSize="14"
-                       Foreground="{StaticResource Muted}" Text="Takılı mikrofon bulunamadı." />
+                       Foreground="{StaticResource Muted}" Text="{l:T En='No microphone is connected.', Tr='Takılı mikrofon bulunamadı.'}" />
 
             <CheckBox x:Name="SystemSoundSwitch" Style="{StaticResource Switch}" IsChecked="True" Margin="0,18,0,0"
-                      Content="Bilgisayarın sesi" />
-            <CheckBox x:Name="LaserSwitch" Style="{StaticResource Switch}" Margin="0,18,0,0" Content="Lazer işaretçi" />
+                      Content="{l:T En='Computer sound', Tr='Bilgisayarın sesi'}" />
+            <CheckBox x:Name="LaserSwitch" Style="{StaticResource Switch}" Margin="0,18,0,0" Content="{l:T En='Laser pointer', Tr='Lazer işaretçi'}" />
         </StackPanel>
 
-        <Button x:Name="StartButton" Content="Kaydı başlat" Click="StartRecording" Margin="0,26,0,0" Padding="16,16"
+        <Button x:Name="StartButton" Content="{l:T En='Start recording', Tr='Kaydı başlat'}" Click="StartRecording" Margin="0,26,0,0" Padding="16,16"
                 FontSize="21" FontWeight="SemiBold" IsDefault="True"
                 Background="{StaticResource Record}" BorderBrush="{StaticResource Record}" Foreground="White" />
 
         <StackPanel x:Name="BusyPanel" Visibility="Collapsed" Margin="0,18,0,0">
             <TextBlock x:Name="BusyText" TextWrapping="Wrap" />
             <ProgressBar x:Name="BusyProgress" Height="10" Maximum="1" Margin="0,8,0,0"
-                         AutomationProperties.Name="İlerleme" />
-            <Button x:Name="CancelButton" Content="Vazgeç" Click="CancelConversion" Margin="0,10,0,0" HorizontalAlignment="Right" />
+                         AutomationProperties.Name="{l:T En='Progress', Tr='İlerleme'}" />
+            <Button x:Name="CancelButton" Content="{l:T En='Cancel', Tr='Vazgeç'}" Click="CancelConversion" Margin="0,10,0,0" HorizontalAlignment="Right" />
         </StackPanel>
 
         <StackPanel x:Name="ResultPanel" Visibility="Collapsed" Margin="0,18,0,0">
             <TextBlock x:Name="ResultText" TextWrapping="Wrap" />
-            <TextBlock Text="Dosya adı" Margin="0,12,0,6" />
+            <TextBlock Text="{l:T En='File name', Tr='Dosya adı'}" Margin="0,12,0,6" />
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBox x:Name="NameBox" MaxLength="120" Padding="8" FontSize="15" VerticalContentAlignment="Center"
-                         AutomationProperties.Name="Dosya adı" LostFocus="SaveName" KeyDown="SaveNameOnEnter" />
-                <Button x:Name="SaveNameButton" Grid.Column="1" Content="Kaydet" Click="SaveName" Margin="8,0,0,0" />
+                         AutomationProperties.Name="{l:T En='File name', Tr='Dosya adı'}" LostFocus="SaveName" KeyDown="SaveNameOnEnter" />
+                <Button x:Name="SaveNameButton" Grid.Column="1" Content="{l:T En='Save', Tr='Kaydet'}" Click="SaveName" Margin="8,0,0,0" />
             </Grid>
             <TextBlock x:Name="NameProblem" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="14"
                        Foreground="{StaticResource Record}"
-                       Text="Ad değiştirilemedi. Video başka bir programda açıksa kapatıp yeniden deneyin." />
-            <Button x:Name="PlayButton" Content="Videoyu izle" Click="PlayResult" Margin="0,10,0,0" />
+                       Text="{l:T En='The name could not be changed. If the video is open in another program, close it and try again.', Tr='Ad değiştirilemedi. Video başka bir programda açıksa kapatıp yeniden deneyin.'}" />
+            <Button x:Name="PlayButton" Content="{l:T En='Watch video', Tr='Videoyu izle'}" Click="PlayResult" Margin="0,10,0,0" />
         </StackPanel>
 
         <Grid Margin="0,18,0,0">
@@ -59,8 +60,13 @@
                 <ColumnDefinition Width="12" />
                 <ColumnDefinition />
             </Grid.ColumnDefinitions>
-            <Button x:Name="FolderButton" Content="Kayıtlarım" Click="OpenFolder" />
-            <Button x:Name="ConvertButton" Grid.Column="2" Content="Video dönüştür" Click="Convert" />
+            <Button x:Name="FolderButton" Content="{l:T En='My recordings', Tr='Kayıtlarım'}" Click="OpenFolder" />
+            <Button x:Name="ConvertButton" Grid.Column="2" Content="{l:T En='Convert video', Tr='Video dönüştür'}" Click="Convert" />
         </Grid>
+
+        <!-- Names the other language in that language, for someone who cannot read this one. -->
+        <Button x:Name="LanguageButton" Content="{l:T En='Türkçe', Tr='English'}" Click="ChangeLanguage" Margin="0,12,0,-8"
+                HorizontalAlignment="Center" Padding="10,4" FontSize="14" BorderBrush="Transparent"
+                Foreground="{StaticResource Accent}" />
     </StackPanel>
 </Window>

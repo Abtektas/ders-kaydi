@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using static DersKaydi.Texts;
 
 namespace DersKaydi;
 
@@ -13,30 +14,52 @@ namespace DersKaydi;
 internal sealed class RecordingFolder
 {
     public const string ListName = "parts.txt";
-    private const string Suffix = " (tamamlanmadı)";
 
     private readonly string _path;
 
     private RecordingFolder(string path) => _path = path;
 
+    private static string InVideos(string name) =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), name);
+
+    private static string[] Places => new[] { InVideos("Lesson Recordings"), InVideos("Ders Kayıtları") };
+
+    // Marks the folder of a recording that is not finished. Both languages are known, whichever one it was made in.
+    private static readonly string[] Suffixes = { " (unfinished)", " (tamamlanmadı)" };
+
+    /// <summary>
+    /// Where the finished videos go. The folder is named in the language of the interface, but a folder that is already
+    /// there in the other language stays in use, so that changing the language does not split the videos.
+    /// </summary>
+    public static string Videos
+    {
+        get
+        {
+            string wanted = T(Places[0], Places[1]), other = T(Places[1], Places[0]);
+            return !Directory.Exists(wanted) && Directory.Exists(other) ? other : wanted;
+        }
+    }
+
     public static RecordingFolder Create(string videos)
     {
-        var folder = new RecordingFolder(Path.Combine(videos, $"Ders {DateTime.Now:yyyy-MM-dd HH.mm.ss}{Suffix}"));
+        var folder = new RecordingFolder(Path.Combine(videos, $"{T("Lesson", "Ders")} {DateTime.Now:yyyy-MM-dd HH.mm.ss}{T(Suffixes[0], Suffixes[1])}"));
         Directory.CreateDirectory(folder._path);
         return folder;
     }
 
-    public static IEnumerable<RecordingFolder> Interrupted(string videos) =>
-        Directory.Exists(videos)
-            ? Directory.GetDirectories(videos, "Ders *" + Suffix).Select(path => new RecordingFolder(path))
-            : Enumerable.Empty<RecordingFolder>();
+    public static IEnumerable<RecordingFolder> Interrupted() =>
+        from place in Places
+        where Directory.Exists(place)
+        from path in Directory.GetDirectories(place)
+        where Suffixes.Any(path.EndsWith)
+        select new RecordingFolder(path);
 
     public string PartPath(int number) => Path.Combine(_path, number + ".mp4");
 
     /// <summary>Makes the finished video next to the folder and returns its path.</summary>
     public async Task<string> FinishAsync()
     {
-        string output = FreeName(_path.Substring(0, _path.Length - Suffix.Length));
+        string output = FreeName(_path.Substring(0, _path.Length - Suffixes.First(_path.EndsWith).Length));
         await FFmpeg.JoinAsync(_path, PartNumbers().Select(n => n + ".mp4").ToList(), output);
         Delete();
         return output;

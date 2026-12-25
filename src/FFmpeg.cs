@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using static DersKaydi.Texts;
 
 namespace DersKaydi;
 
@@ -107,7 +108,7 @@ internal static class FFmpeg
             usable.Add(name);
         }
         if (usable.Count == 0)
-            throw new InvalidDataException("Kayıtta görüntü yok.");
+            throw new InvalidDataException(T("The recording has no picture.", "Kayıtta görüntü yok."));
 
         string list = Path.Combine(folder, RecordingFolder.ListName);
         File.WriteAllLines(list, usable.Select(name => $"file '{name}'"));
@@ -154,5 +155,5 @@ internal static class FFmpeg
     private static double Number(string text) => double.Parse(text, CultureInfo.InvariantCulture);
 
     public static string LastLine(string log) =>
-        log.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "FFmpeg çalışmadı.";
+        log.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? T("FFmpeg did not run.", "FFmpeg çalışmadı.");
 }

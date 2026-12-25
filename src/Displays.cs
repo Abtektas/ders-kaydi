@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using static DersKaydi.Texts;
 
 namespace DersKaydi;
 
@@ -35,7 +36,8 @@ internal sealed class Display
                         Width = d.Right - d.Left,
                         Height = d.Bottom - d.Top,
                     };
-                    display.Name = $"{displays.Count + 1}. ekran, {display.Width}x{display.Height}{(display.IsMain ? " (ana ekran)" : "")}";
+                    display.Name = T($"Screen {displays.Count + 1}", $"{displays.Count + 1}. ekran") +
+                                   $", {display.Width}x{display.Height}" + (display.IsMain ? T(" (main screen)", " (ana ekran)") : "");
                     displays.Add(display);
                 }
                 Marshal.ReleaseComObject(output);

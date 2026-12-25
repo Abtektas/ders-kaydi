@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using static DersKaydi.Texts;
 
 namespace DersKaydi;
 
@@ -63,7 +64,7 @@ internal partial class RecordingBar : Window
             Native.HideFromCapture(source.Handle);
         source.AddHook(OnMessage);
         if (!Native.RegisterHotKey(source.Handle, LaserHotKey, Native.MOD_NOREPEAT, Native.VK_F9))
-            LaserButton.Content = "Lazer";
+            LaserButton.Content = T("Laser", "Lazer");
     }
 
     protected override void OnClosing(CancelEventArgs e)
@@ -108,9 +109,9 @@ internal partial class RecordingBar : Window
 
         string? warning =
             now - _lastPicture > PictureLossBeforeWarning
-                ? "Windows şu an ekranı kaydettirmiyor. Kayıt kendiliğinden devam edecek."
+                ? T("Windows does not allow recording the screen right now. Recording will continue by itself.", "Windows şu an ekranı kaydettirmiyor. Kayıt kendiliğinden devam edecek.")
             : _hasMicrophone && now - _lastSound > SilenceBeforeWarning
-                ? "Mikrofondan ses gelmiyor. Mikrofonun takılı ve açık olduğuna bakın."
+                ? T("The microphone is silent. Check that it is connected and switched on.", "Mikrofondan ses gelmiyor. Mikrofonun takılı ve açık olduğuna bakın.")
             : null;
         Warning.Text = warning ?? "";
         Warning.Visibility = warning == null ? Visibility.Collapsed : Visibility.Visible;
@@ -131,7 +132,7 @@ internal partial class RecordingBar : Window
     private async void TogglePause(object sender, RoutedEventArgs e)
     {
         _paused = !_paused;
-        PauseButton.Content = _paused ? "Devam et" : "Duraklat";
+        PauseButton.Content = _paused ? T("Resume", "Devam et") : T("Pause", "Duraklat");
         Light.Fill = _paused ? Brushes.Gray : (Brush)FindResource("Record");
         if (!_paused)
         {

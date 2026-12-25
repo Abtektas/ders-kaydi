@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 
 // Never load a system library from the folder the exe was downloaded to.
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+using static DersKaydi.Texts;
 
 namespace DersKaydi;
 
@@ -24,7 +25,10 @@ internal static class Payload
     public static string FFmpegPath { get; } = Path.Combine(Folder, "ffmpeg.exe");
 
     /// <summary>What FFmpeg said during the last recording, to find out what went wrong on a computer we cannot see.</summary>
-    public static string RecordingLogPath { get; } = Path.Combine(Folder, "son-kayit.log");
+    public static string RecordingLogPath { get; } = Path.Combine(Folder, "last-recording.log");
+
+    /// <summary>The language the user picked.</summary>
+    public static string LanguagePath { get; } = Path.Combine(Folder, "language.txt");
 
     public static void Install()
     {
@@ -50,14 +54,14 @@ internal static class Payload
         using (var output = File.Create(temporary))
             source.CopyTo(output);
         if (Hash(temporary) != expectedHash)
-            throw new InvalidDataException("Program dosyası bozuk. Programı yeniden indirin.");
+            throw new InvalidDataException(T("The program file is damaged. Download it again.", "Program dosyası bozuk. Programı yeniden indirin."));
         File.Delete(FFmpegPath);
         File.Move(temporary, FFmpegPath);
     }
 
     private static Stream Open(string name) =>
         Self.GetManifestResourceStream("payload/" + name)
-        ?? throw new InvalidDataException($"{name} programın içinde bulunamadı.");
+        ?? throw new InvalidDataException(T($"{name} is missing from the program.", $"{name} programın içinde bulunamadı."));
 
     private static string Hash(string path)
     {

@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using Microsoft.Win32;
+using static DersKaydi.Texts;
 
 namespace DersKaydi;
 
@@ -15,13 +16,11 @@ public partial class MainWindow : Window
 {
     private const long LowDiskSpace = 5L * 1024 * 1024 * 1024;
 
-    private static readonly string Folder =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Ders Kayıtları");
-
     private CancellationTokenSource? _conversion;
     private bool _busy;
     private bool _closeWhenIdle;
     private string? _result;
+    private Func<string> _resultMessage = () => "";
 
     public MainWindow()
     {
@@ -45,7 +44,7 @@ public partial class MainWindow : Window
         base.OnClosing(e);
         if (_conversion != null)
         {
-            var answer = MessageBox.Show(this, "Dönüştürme sürüyor. Yarıda bırakıp çıkmak istiyor musunuz?", Title,
+            var answer = MessageBox.Show(this, T("A video is still being converted. Stop and close the program?", "Dönüştürme sürüyor. Yarıda bırakıp çıkmak istiyor musunuz?"), Title,
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
             // Stay open until the partial file is cleaned up. SetIdle closes the window then.
             _closeWhenIdle = answer == MessageBoxResult.Yes;
@@ -60,7 +59,7 @@ public partial class MainWindow : Window
         else if (!TrySaveName())
         {
             // Closing does not move the focus, so a name that was typed but not saved is still waiting here.
-            App.ShowError("Dosya adı değiştirilemedi.", "Video eski adıyla duruyor: " + Path.GetFileName(_result));
+            App.ShowError(T("The file name could not be changed.", "Dosya adı değiştirilemedi."), T("The video keeps its old name: ", "Video eski adıyla duruyor: ") + Path.GetFileName(_result));
         }
     }
 
@@ -89,21 +88,22 @@ public partial class MainWindow : Window
         RefreshDevices();
         if (DisplayList.SelectedItem is not Display display)
         {
-            App.ShowError("Kayıt başlatılamadı.", "Kaydedilecek ekran bulunamadı.");
+            App.ShowError(T("Recording could not start.", "Kayıt başlatılamadı."), T("The screen to record was not found.", "Kaydedilecek ekran bulunamadı."));
             return;
         }
 
-        Directory.CreateDirectory(Folder);
-        if (new DriveInfo(Path.GetPathRoot(Folder)).AvailableFreeSpace < LowDiskSpace
-            && MessageBox.Show(this, "Bilgisayarda az yer kalmış. Uzun bir ders sığmayabilir. Yine de başlansın mı?", Title,
+        string videos = RecordingFolder.Videos;
+        Directory.CreateDirectory(videos);
+        if (new DriveInfo(Path.GetPathRoot(videos)).AvailableFreeSpace < LowDiskSpace
+            && MessageBox.Show(this, T("The disk is almost full. A long lesson may not fit. Start anyway?", "Bilgisayarda az yer kalmış. Uzun bir ders sığmayabilir. Yine de başlansın mı?"), Title,
                 MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
 
         var microphone = MicrophoneSwitch.IsChecked == true ? MicrophoneList.SelectedItem as Microphone : null;
-        SetBusy("Kayıt başlıyor…");
+        SetBusy(T("Starting…", "Kayıt başlıyor…"));
         // Out of the way before the first picture is taken.
         WindowState = WindowState.Minimized;
-        var folder = RecordingFolder.Create(Folder);
+        var folder = RecordingFolder.Create(videos);
         var recorder = new LessonRecorder(folder, display, microphone?.Id, SystemSoundSwitch.IsChecked == true);
         Native.KeepAwake(true);
         try
@@ -117,7 +117,7 @@ public partial class MainWindow : Window
             Native.KeepAwake(false);
             SetIdle();
             WindowState = WindowState.Normal;
-            App.ShowError("Kayıt başlatılamadı.", ex.Message);
+            App.ShowError(T("Recording could not start.", "Kayıt başlatılamadı."), ex.Message);
             return;
         }
 
@@ -139,15 +139,15 @@ public partial class MainWindow : Window
 
     private async Task FinishAsync(RecordingFolder folder)
     {
-        SetBusy("Video hazırlanıyor…");
+        SetBusy(T("Preparing the video…", "Video hazırlanıyor…"));
         try
         {
-            ShowResult(await folder.FinishAsync(), "Video hazır");
+            ShowResult(await folder.FinishAsync(), () => T("The video is ready", "Video hazır"));
         }
         catch (Exception ex)
         {
             // The parts stay where they are and are tried again on the next start.
-            App.ShowError("Video tamamlanamadı, ama kayıt silinmedi. Programı yeniden açınca tekrar denenecek.", ex.Message);
+            App.ShowError(T("The video could not be completed, but the recording was not deleted. The program tries again the next time it starts.", "Video tamamlanamadı, ama kayıt silinmedi. Programı yeniden açınca tekrar denenecek."), ex.Message);
         }
         finally
         {
@@ -157,7 +157,7 @@ public partial class MainWindow : Window
 
     private async Task RepairInterruptedAsync()
     {
-        foreach (var folder in RecordingFolder.Interrupted(Folder).ToList())
+        foreach (var folder in RecordingFolder.Interrupted().ToList())
             await FinishAsync(folder);
     }
 
@@ -165,41 +165,41 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Dönüştürülecek videoyu seçin",
-            Filter = "MP4 video|*.mp4",
-            InitialDirectory = Directory.Exists(Folder) ? Folder : "",
+            Title = T("Choose a video to convert", "Dönüştürülecek videoyu seçin"),
+            Filter = "MP4|*.mp4",
+            InitialDirectory = Directory.Exists(RecordingFolder.Videos) ? RecordingFolder.Videos : "",
             FileName = _result != null && File.Exists(_result) ? Path.GetFileName(_result) : "",
         };
         if (dialog.ShowDialog(this) != true)
             return;
 
         string input = dialog.FileName;
-        SetBusy("Video inceleniyor…");
+        SetBusy(T("Checking the video…", "Video inceleniyor…"));
         try
         {
             var info = await FFmpeg.InspectAsync(input)
-                       ?? throw new InvalidDataException("Bu dosya okunabilir bir video değil.");
+                       ?? throw new InvalidDataException(T("This file is not a readable video.", "Bu dosya okunabilir bir video değil."));
             bool toH265 = !info.IsH265;
             string question = toH265
-                ? "Bu video H.264 biçiminde.\n\nDaha az yer kaplayan H.265 kopyası hazırlansın mı?"
-                : "Bu video H.265 biçiminde.\n\nHer cihazda açılan H.264 kopyası hazırlansın mı?";
-            if (MessageBox.Show(this, question + " Asıl video silinmez.", Title,
+                ? T("This video is in H.264.\n\nMake a smaller H.265 copy?", "Bu video H.264 biçiminde.\n\nDaha az yer kaplayan H.265 kopyası hazırlansın mı?")
+                : T("This video is in H.265.\n\nMake an H.264 copy that plays on every device?", "Bu video H.265 biçiminde.\n\nHer cihazda açılan H.264 kopyası hazırlansın mı?");
+            if (MessageBox.Show(this, question + T(" The original stays.", " Asıl video silinmez."), Title,
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 
             string output = RecordingFolder.FreeName(Path.Combine(Path.GetDirectoryName(input)!,
                 Path.GetFileNameWithoutExtension(input) + (toH265 ? " H265" : " H264")));
             _conversion = new CancellationTokenSource();
-            SetBusy("Video dönüştürülüyor…", canCancel: true);
+            SetBusy(T("Converting the video…", "Video dönüştürülüyor…"), canCancel: true);
             Native.KeepAwake(true);
             await FFmpeg.ConvertAsync(input, toH265, output, info.Duration,
                 new Progress<double>(value =>
                 {
                     BusyProgress.IsIndeterminate = false;
                     BusyProgress.Value = value;
-                    BusyText.Text = $"Video dönüştürülüyor… %{value * 100:0}";
+                    BusyText.Text = T($"Converting the video… {value * 100:0}%", $"Video dönüştürülüyor… %{value * 100:0}");
                 }), _conversion.Token);
-            ShowResult(output, "Dönüştürüldü");
+            ShowResult(output, () => T("Converted", "Dönüştürüldü"));
         }
         catch (OperationCanceledException)
         {
@@ -207,7 +207,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            App.ShowError("Video dönüştürülemedi.", ex.Message);
+            App.ShowError(T("The video could not be converted.", "Video dönüştürülemedi."), ex.Message);
         }
         finally
         {
@@ -228,8 +228,9 @@ public partial class MainWindow : Window
 
     private void OpenFolder(object sender, RoutedEventArgs e)
     {
-        Directory.CreateDirectory(Folder);
-        OpenWithWindows(Folder);
+        string videos = RecordingFolder.Videos;
+        Directory.CreateDirectory(videos);
+        OpenWithWindows(videos);
     }
 
     private static void OpenWithWindows(string path)
@@ -240,11 +241,11 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            App.ShowError("Açılamadı.", ex.Message);
+            App.ShowError(T("It could not be opened.", "Açılamadı."), ex.Message);
         }
     }
 
-    private void ShowResult(string path, string message)
+    private void ShowResult(string path, Func<string> message)
     {
         ShowFile(path, message);
         ResultPanel.Visibility = Visibility.Visible;
@@ -253,12 +254,27 @@ public partial class MainWindow : Window
         NameBox.SelectAll();
     }
 
-    private void ShowFile(string path, string message)
+    private void ShowFile(string path, Func<string> message)
     {
         _result = path;
-        ResultText.Text = $"{message}: {Path.GetFileName(path)} ({new FileInfo(path).Length / 1048576.0:0.#} MB)";
+        _resultMessage = message;
+        ShowResultText();
         NameBox.Text = Path.GetFileNameWithoutExtension(path);
         NameProblem.Visibility = Visibility.Collapsed;
+    }
+
+    private void ShowResultText()
+    {
+        if (_result != null && File.Exists(_result))
+            ResultText.Text = $"{_resultMessage()}: {Path.GetFileName(_result)} ({new FileInfo(_result).Length / 1048576.0:0.#} MB)";
+    }
+
+    private void ChangeLanguage(object sender, RoutedEventArgs e)
+    {
+        Texts.Current.IsTurkish = !Texts.Current.IsTurkish;
+        // The texts that do not come straight from the window.
+        RefreshDevices();
+        ShowResultText();
     }
 
     // Also runs when the box loses the focus, so a typed name counts even without pressing "Kaydet".
@@ -279,7 +295,7 @@ public partial class MainWindow : Window
             return true;
         try
         {
-            ShowFile(RecordingFolder.Rename(_result, NameBox.Text), "Ad kaydedildi");
+            ShowFile(RecordingFolder.Rename(_result, NameBox.Text), () => T("Name saved", "Ad kaydedildi"));
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -292,7 +308,7 @@ public partial class MainWindow : Window
     private void SetBusy(string message, bool canCancel = false)
     {
         _busy = true;
-        Choices.IsEnabled = StartButton.IsEnabled = ConvertButton.IsEnabled = false;
+        Choices.IsEnabled = StartButton.IsEnabled = ConvertButton.IsEnabled = LanguageButton.IsEnabled = false;
         ResultPanel.Visibility = Visibility.Collapsed;
         BusyPanel.Visibility = Visibility.Visible;
         BusyText.Text = message;
@@ -303,7 +319,7 @@ public partial class MainWindow : Window
     private void SetIdle()
     {
         _busy = false;
-        Choices.IsEnabled = StartButton.IsEnabled = ConvertButton.IsEnabled = true;
+        Choices.IsEnabled = StartButton.IsEnabled = ConvertButton.IsEnabled = LanguageButton.IsEnabled = true;
         BusyPanel.Visibility = Visibility.Collapsed;
         if (_closeWhenIdle)
             Close();

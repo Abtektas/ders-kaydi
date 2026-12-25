@@ -12,7 +12,10 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
 $ffmpeg = Join-Path $FFmpegFolder 'ffmpeg.exe'
 $ffprobe = Join-Path $FFmpegFolder 'ffprobe.exe'
-$videos = Join-Path ([Environment]::GetFolderPath('MyVideos')) 'Ders Kayıtları'
+# The machine is English. The Convert part switches to Turkish, before the folder for the videos exists.
+$english = Join-Path ([Environment]::GetFolderPath('MyVideos')) 'Lesson Recordings'
+$turkish = Join-Path ([Environment]::GetFolderPath('MyVideos')) 'Ders Kayıtları'
+$videos = $english
 $failures = New-Object System.Collections.Generic.List[string]
 
 function Check($name, $ok, $detail) {
@@ -143,6 +146,11 @@ Copy-Item $recording (Join-Path $Out 'recording.mp4')
 
 # --- Convert through the interface, there and back ---
 if ($Part -contains 'Convert') {
+Press 'LanguageButton'
+$videos = $turkish
+Start-Sleep 1
+Screenshot 'ui-turkish.png'
+Check 'Language changes' ((Find-Element 'StartButton').Current.Name -eq 'Kaydı başlat') (Find-Element 'StartButton').Current.Name
 Start-Lesson; Start-Sleep 10; Stop-Lesson
 # The name box has the focus by now. Enter must save the name and not start a new recording.
 Set-Content -LiteralPath (Join-Path $videos 'Konu 1.mp4') 'someone else''s file'
@@ -195,6 +203,12 @@ Stop-Process -Id $app.Id -Force
 Start-Sleep 2
 Check 'FFmpeg ends with the app' (-not (Get-Process ffmpeg -ErrorAction SilentlyContinue)) 'no process left'
 Check 'Interrupted file is kept' (@(Get-ChildItem $videos -Directory).Count -eq 1) 'killed after 20 s'
+# Leave it the way the first, Turkish-only version did.
+New-Item -ItemType Directory -Force $turkish | Out-Null
+$left = Get-ChildItem $videos -Directory
+Move-Item -LiteralPath $left.FullName (Join-Path $turkish ($left.Name -replace '^Lesson', 'Ders' -replace 'unfinished', 'tamamlanmadı'))
+$videos = $turkish
+$count = (Get-Videos).Count
 $app = Start-Process $Exe -PassThru
 $null = Find-Element 'PlayButton' 60
 $repaired = Probe (Get-Videos)[-1].FullName

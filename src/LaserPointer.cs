@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using static DersKaydi.Texts;
 
 namespace DersKaydi;
 
@@ -13,7 +14,7 @@ internal sealed class LaserPointer : Window
 
     public LaserPointer()
     {
-        Title = "Lazer işaretçi";
+        Title = T("Laser pointer", "Lazer işaretçi");
         Width = Height = 44;
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;

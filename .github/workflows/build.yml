@@ -102,7 +102,7 @@ jobs:
       - name: Keep the recording log
         if: always()
         shell: powershell
-        run: Copy-Item "$env:LOCALAPPDATA\DersKaydi\son-kayit.log" out/e2e -ErrorAction SilentlyContinue
+        run: Copy-Item "$env:LOCALAPPDATA\DersKaydi\last-recording.log" out/e2e -ErrorAction SilentlyContinue
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
