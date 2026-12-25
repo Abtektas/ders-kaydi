@@ -13,7 +13,7 @@
 
 Kurulum ve yönetici izni gerekmez, program interneti hiç kullanmaz. Videolar bilgisayarınızda kalır: Windows'ta `Videolar`, Mac'te `Filmler` içindeki `Ders Kayıtları` klasöründe.
 
-İlk kez mi kullanıyorsunuz? Önce [İndirme](#indirme), sonra [İlk kaydınız](#ilk-kaydınız) bölümünü okuyun.
+İlk kez mi kullanıyorsunuz? Önce [İndirme](#i̇ndirme), sonra [İlk kaydınız](#i̇lk-kaydınız) bölümünü okuyun.
 
 ## İndirme
 
