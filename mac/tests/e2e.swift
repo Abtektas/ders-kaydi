@@ -86,6 +86,10 @@ func run() {
     check("Name is saved, existing file is kept", files().contains("Ders 3- T (2).mp4") && files().count == 2, files().joined(separator: " | "))
 
     // An interrupted lesson must survive.
+    // The first one had only the computer's sound. This one hears the beeps through the microphone.
+    app!.terminate(); sleep(2)
+    shell("/opt/homebrew/bin/SwitchAudioSource", ["-t", "input", "-s", "BlackHole 2ch"])
+    launch(); _ = find("StartButton", 60); sleep(1); press("ComputerSoundSwitch"); sleep(1); screenshot("ui-microphone")
     press("StartButton"); _ = find("StopButton", 40); sleep(15)
     kill(app!.processIdentifier, SIGKILL); sleep(1)
     check("Interrupted file is kept", files().contains { $0.contains("tamamlanmadı") }, files().joined(separator: " | "))
@@ -93,6 +97,7 @@ func run() {
     let repaired = files().first { $0.hasPrefix("Ders 20") } ?? ""
     let length = AVURLAsset(url: videos.appendingPathComponent(repaired)).duration.seconds
     check("Interrupted lesson is repaired", length > 8 && !files().contains { $0.contains("tamamlanmadı") }, "\(repaired), \(length) s")
+    try? FileManager.default.copyItem(at: videos.appendingPathComponent(repaired), to: URL(fileURLWithPath: "\(out)/microphone.mp4"))
     app!.terminate(); sleep(2)
     check("Closes", !app!.isRunning, "after a normal quit")
     exit(failures == 0 ? 0 : 1)

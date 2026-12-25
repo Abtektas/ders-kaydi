@@ -83,6 +83,8 @@ final class LessonRecorder: NSObject, @unchecked Sendable {
     private static func videoSettings(_ codec: AVVideoCodecType) -> [String: Any] {
         [
             AVVideoCodecKey: codec, AVVideoWidthKey: width, AVVideoHeightKey: height,
+            // MacBook screens are taller than 16:9. The whole screen is kept, with black at the sides.
+            AVVideoScalingModeKey: AVVideoScalingModeResizeAspect,
             AVVideoColorPropertiesKey: [
                 AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
                 AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
@@ -192,16 +194,11 @@ final class LessonRecorder: NSObject, @unchecked Sendable {
         }
         let filter = SCContentFilter(display: display, excludingWindows: content.windows.filter { $0.windowID == hiddenWindow })
         let config = SCStreamConfiguration()
-        config.width = Self.width
-        config.height = Self.height
-        // MacBook screens are taller than 16:9. The whole screen is kept, with black at the sides.
         let scale = min(Double(Self.width) / Double(display.width), Double(Self.height) / Double(display.height))
-        let w = (Double(display.width) * scale / 2).rounded() * 2, h = (Double(display.height) * scale / 2).rounded() * 2
-        config.destinationRect = CGRect(x: ((Double(Self.width) - w) / 2).rounded(), y: ((Double(Self.height) - h) / 2).rounded(),
-                                        width: w, height: h)
+        config.width = Int((Double(display.width) * scale / 2).rounded()) * 2
+        config.height = Int((Double(display.height) * scale / 2).rounded()) * 2
         config.scalesToFit = true
         config.captureResolution = .best
-        config.backgroundColor = .black
         config.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
         config.colorMatrix = CGDisplayStream.yCbCrMatrix_ITU_R_709_2
         config.colorSpaceName = CGColorSpace.sRGB

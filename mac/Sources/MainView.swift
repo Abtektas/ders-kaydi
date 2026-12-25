@@ -56,7 +56,7 @@ struct MainView: View {
             .labelsHidden()
             .disabled(!model.useMicrophone)
         }
-        toggle("Bilgisayarın sesi", $model.useComputerSound)
+        toggle("Bilgisayarın sesi", $model.useComputerSound).accessibilityIdentifier("ComputerSoundSwitch")
         toggle("Lazer işaretçi", $model.laserAtStart)
     }
 
