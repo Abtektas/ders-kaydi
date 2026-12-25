@@ -115,11 +115,16 @@ ns.setActivationPolicy(.regular)
 let window = NSWindow(contentRect: NSScreen.main!.frame, styleMask: .borderless, backing: .buffered, defer: false)
 let page = Page(); window.contentView = page; window.orderFrontRegardless()
 let player = try! AVAudioPlayer(data: tone()); player.prepareToPlay()
-var ticks = 0
-Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
-    ticks += 1
-    let now = ticks % 20 < 2
-    if now && !page.lit { player.currentTime = 0; player.play() }
-    if now != page.lit { page.lit = now; page.needsDisplay = true }
+// The beep is scheduled ahead, because a player takes a while to start. The square follows at the same moment.
+func light(_ on: Bool, at seconds: Double) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { page.lit = on; page.display() }
+}
+Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
+    player.stop()
+    player.currentTime = 0
+    player.prepareToPlay()
+    player.play(atTime: player.deviceCurrentTime + 0.5)
+    light(true, at: 0.5)
+    light(false, at: 0.7)
 }
 ns.run()
