@@ -10,11 +10,11 @@ permissions:
 
 jobs:
   mac:
-    # The oldest macOS that the app supports, and newer ones.
+    # The app supports macOS 14 too, but GitHub no longer offers machines with it.
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-15, macos-26]
+        os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:

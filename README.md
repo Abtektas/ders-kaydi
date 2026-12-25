@@ -48,6 +48,7 @@ The automatic tests run on GitHub's virtual machines. These things have not been
 - recording with a graphics card on Windows, which includes live H.265
 - a MacBook's own screen, and the permission steps of the first start on a Mac
 - more than one screen
+- macOS 14 (macOS 15 and 26 are tested)
 
 ## Using it
 

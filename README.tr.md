@@ -45,6 +45,7 @@ Otomatik testler GitHub'ın sanal bilgisayarlarında çalışıyor. Orada şunla
 - Windows'ta ekran kartıyla kayıt ve kayıt sırasında H.265
 - MacBook'un kendi ekranı ve Mac'te ilk açılıştaki izin adımları
 - birden fazla ekran
+- macOS 14 (macOS 15 ve 26 test edildi)
 
 ## Hangi durumda ne yapmalı?
 
