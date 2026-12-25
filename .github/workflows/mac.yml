@@ -39,6 +39,13 @@ jobs:
         run: |
           mkdir -p out/e2e
           swiftc -O -swift-version 5 mac/tests/e2e.swift -o out/e2e-driver
+          mkdir -p out/Page.app/Contents/MacOS
+          cp out/e2e-driver out/Page.app/Contents/MacOS/Page
+          plutil -create xml1 out/Page.app/Contents/Info.plist
+          plutil -insert CFBundleIdentifier -string test.page out/Page.app/Contents/Info.plist
+          plutil -insert CFBundleExecutable -string Page out/Page.app/Contents/Info.plist
+          codesign --force --sign - out/Page.app
+          open -n out/Page.app --args --page; sleep 3
           out/e2e-driver "out/mac/Ders Kaydı.app/Contents/MacOS/DersKaydi" out/e2e
 
       - name: Check the video
