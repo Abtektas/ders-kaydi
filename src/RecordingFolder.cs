@@ -94,7 +94,7 @@ internal sealed class RecordingFolder
         if (name.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase))
             name = name.Substring(0, name.Length - 4);
         name = string.Join("-", name.Split(Path.GetInvalidFileNameChars())).Trim(' ', '.');
-        if (name.Length == 0)
+        if (name.Length == 0 || name == Path.GetFileNameWithoutExtension(path))
             return path;
 
         string target = Path.Combine(Path.GetDirectoryName(path)!, name);

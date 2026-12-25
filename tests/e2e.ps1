@@ -104,8 +104,11 @@ Screenshot 'ui-done.png'
 $before = (Get-Videos).Count
 (Find-Element 'NameBox').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Ders 3: Türev ğüşıöç')
 Press 'SaveNameButton'
-Start-Sleep 1
+$confirmation = (Find-Element 'NameConfirmationText' 2).Current.Name
 Screenshot 'ui-named.png'
+Check 'Saving is confirmed' ($confirmation -like '*Saved: Ders 3- Türev ğüşıöç.mp4') $confirmation
+$null = Find-Element 'RenameButton' 6
+Screenshot 'ui-named-later.png'
 Check 'Name is saved' ((Test-Path -LiteralPath (Join-Path $videos 'Ders 3- Türev ğüşıöç.mp4')) -and (Get-Videos).Count -eq $before) (Get-Videos)[-1].Name
 
 $recording = (Get-Videos)[-1].FullName

@@ -84,7 +84,8 @@ func run() {
     try? FileManager.default.copyItem(at: videos.appendingPathComponent(files()[0]), to: URL(fileURLWithPath: "\(out)/recording.mp4"))
     try! "x".write(to: videos.appendingPathComponent("Lesson 3- T.mp4"), atomically: true, encoding: .utf8)
     keys("keystroke \"Lesson 3: T\""); usleep(500_000); screenshot("ui-typing")
-    keys("key code 36"); sleep(2); screenshot("ui-named")
+    keys("key code 36"); _ = find("NameConfirmation", 2.5); screenshot("ui-named")
+    _ = find("RenameButton", 6); screenshot("ui-named-later")
     check("Name is saved, existing file is kept", files().contains("Lesson 3- T (2).mp4") && files().count == 2, files().joined(separator: " | "))
 
     // An interrupted lesson must survive.

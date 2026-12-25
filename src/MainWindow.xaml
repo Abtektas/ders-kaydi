@@ -39,14 +39,29 @@
         <StackPanel x:Name="ResultPanel" Visibility="Collapsed" Margin="0,18,0,0">
             <TextBlock x:Name="ResultText" TextWrapping="Wrap" />
             <TextBlock Text="{l:T En='File name', Tr='Dosya adı'}" Margin="0,12,0,6" />
+            <!-- One of the three shows at a time. The others keep their space, so the buttons below never move. -->
             <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="NameBox" MaxLength="120" Padding="8" FontSize="15" VerticalContentAlignment="Center"
-                         AutomationProperties.Name="{l:T En='File name', Tr='Dosya adı'}" LostFocus="SaveName" KeyDown="SaveNameOnEnter" />
-                <Button x:Name="SaveNameButton" Grid.Column="1" Content="{l:T En='Save', Tr='Kaydet'}" Click="SaveName" Margin="8,0,0,0" />
+                <Grid x:Name="NameEditor">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="NameBox" MaxLength="120" Padding="8" FontSize="15" VerticalContentAlignment="Center"
+                             AutomationProperties.Name="{l:T En='File name', Tr='Dosya adı'}" LostFocus="LeaveName" KeyDown="SaveNameOnEnter" />
+                    <Button x:Name="SaveNameButton" Grid.Column="1" Content="{l:T En='Save', Tr='Kaydet'}" Click="SaveName" Margin="8,0,0,0" />
+                </Grid>
+                <Border x:Name="NameConfirmation" Visibility="Hidden" CornerRadius="8" Background="#2E7D4F" Padding="12,0">
+                    <TextBlock x:Name="NameConfirmationText" Foreground="White" FontWeight="SemiBold" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                </Border>
+                <Grid x:Name="SavedName" Visibility="Hidden">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="SavedNameText" FontSize="15" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <Button x:Name="RenameButton" Grid.Column="1" Content="{l:T En='Change', Tr='Değiştir'}" Click="EditName" Margin="8,0,0,0" />
+                </Grid>
             </Grid>
             <TextBlock x:Name="NameProblem" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="14"
                        Foreground="{StaticResource Record}"

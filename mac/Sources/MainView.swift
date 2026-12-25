@@ -69,17 +69,43 @@ struct MainView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(model.resultText).fixedSize(horizontal: false, vertical: true)
             Text(T("File name", "Dosya adı"))
-            HStack {
-                TextField(T("File name", "Dosya adı"), text: $model.name).textFieldStyle(.roundedBorder).labelsHidden()
-                    .focused($editingName).onSubmit { model.saveName() }.accessibilityIdentifier("NameBox")
-                Button(T("Save", "Kaydet")) { model.saveName() }.accessibilityIdentifier("SaveNameButton")
+            // One of the three shows at a time, all equally high, so the buttons below never move.
+            Group {
+                switch model.namePart {
+                case .editor:
+                    HStack {
+                        TextField(T("File name", "Dosya adı"), text: $model.name).textFieldStyle(.roundedBorder).labelsHidden()
+                            .focused($editingName).onSubmit { model.saveName(confirmAlways: true) }
+                            .accessibilityIdentifier("NameBox")
+                        Button(T("Save", "Kaydet")) { model.saveName(confirmAlways: true) }
+                            .accessibilityIdentifier("SaveNameButton")
+                    }
+                case .confirmation:
+                    Label(T("Saved: ", "Kaydedildi: ") + savedName, systemImage: "checkmark")
+                        .fontWeight(.semibold).foregroundStyle(.white).lineLimit(1).truncationMode(.middle)
+                        .padding(.horizontal, 12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                        .background(Color(red: 0.18, green: 0.49, blue: 0.31), in: RoundedRectangle(cornerRadius: 7))
+                        .accessibilityElement(children: .combine).accessibilityIdentifier("NameConfirmation")
+                case .saved:
+                    HStack {
+                        Text(savedName).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
+                        Button(T("Change", "Değiştir")) {
+                            model.editName()
+                            DispatchQueue.main.async { editingName = true }
+                        }
+                        .accessibilityIdentifier("RenameButton")
+                    }
+                }
             }
+            .frame(height: 32)
             if model.nameProblem {
                 Text(T("The name could not be changed. Try another one.", "Ad değiştirilemedi. Başka bir ad deneyin.")).font(.callout).foregroundStyle(Color.record)
             }
             wide(T("Watch video", "Videoyu izle")) { model.play() }.accessibilityIdentifier("PlayButton")
         }
     }
+
+    private var savedName: String { model.result?.lastPathComponent ?? "" }
 
     private var busy: some View {
         VStack(alignment: .leading, spacing: 8) {

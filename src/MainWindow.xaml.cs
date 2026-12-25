@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using static Lectsave.Texts;
 
@@ -19,12 +20,14 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _conversion;
     private bool _busy;
     private bool _closeWhenIdle;
+    private readonly DispatcherTimer _confirmation = new() { Interval = TimeSpan.FromSeconds(3) };
     private string? _result;
     private Func<string> _resultMessage = () => "";
 
     public MainWindow()
     {
         InitializeComponent();
+        _confirmation.Tick += (_, _) => ShowNamePart(SavedName);
         Loaded += async (_, _) =>
         {
             RefreshDevices();
@@ -244,26 +247,18 @@ public partial class MainWindow : Window
 
     private void ShowResult(string path, Func<string> message)
     {
-        ShowFile(path, message);
-        ResultPanel.Visibility = Visibility.Visible;
-        // Ready to type a name over the suggested one.
-        NameBox.Focus();
-        NameBox.SelectAll();
-    }
-
-    private void ShowFile(string path, Func<string> message)
-    {
         _result = path;
         _resultMessage = message;
         ShowResultText();
-        NameBox.Text = Path.GetFileNameWithoutExtension(path);
-        NameProblem.Visibility = Visibility.Collapsed;
+        ResultPanel.Visibility = Visibility.Visible;
+        EditName();
     }
 
     private void ShowResultText()
     {
         if (_result != null && File.Exists(_result))
-            ResultText.Text = $"{_resultMessage()}: {Path.GetFileName(_result)} ({new FileInfo(_result).Length / 1048576.0:0.#} MB)";
+            ResultText.Text = $"{_resultMessage()} ({new FileInfo(_result).Length / 1048576.0:0.#} MB)";
+        NameConfirmationText.Text = "✓ " + T("Saved: ", "Kaydedildi: ") + SavedNameText.Text;
     }
 
     private void ChangeLanguage(object sender, RoutedEventArgs e)
@@ -274,8 +269,26 @@ public partial class MainWindow : Window
         ShowResultText();
     }
 
-    // Also runs when the box loses the focus, so a typed name counts even without pressing "Kaydet".
-    private void SaveName(object sender, RoutedEventArgs e) => TrySaveName();
+    private void EditName(object sender, RoutedEventArgs e) => EditName();
+
+    /// <summary>Ready to type a name over the current one.</summary>
+    private void EditName()
+    {
+        NameBox.Text = Path.GetFileNameWithoutExtension(_result);
+        NameProblem.Visibility = Visibility.Collapsed;
+        ShowNamePart(NameEditor);
+        NameBox.Focus();
+        NameBox.SelectAll();
+    }
+
+    private void ShowNamePart(UIElement part)
+    {
+        _confirmation.Stop();
+        foreach (UIElement each in new UIElement[] { NameEditor, NameConfirmation, SavedName })
+            each.Visibility = each == part ? Visibility.Visible : Visibility.Hidden;
+    }
+
+    private void SaveName(object sender, RoutedEventArgs e) => SaveName();
 
     private void SaveNameOnEnter(object sender, KeyEventArgs e)
     {
@@ -283,23 +296,41 @@ public partial class MainWindow : Window
             return;
         // Otherwise Enter would press the default button and start a new recording.
         e.Handled = true;
-        TrySaveName();
+        SaveName();
     }
 
-    private bool TrySaveName()
+    private void SaveName()
     {
-        if (_result == null || NameBox.Text == Path.GetFileNameWithoutExtension(_result))
+        // The box disappears now. A second Enter must not reach the button that starts a recording.
+        if (TrySaveName(confirmAlways: true))
+            PlayButton.Focus();
+    }
+
+    // A typed name counts even without pressing "Save".
+    private void LeaveName(object sender, RoutedEventArgs e) => TrySaveName();
+
+    /// <summary>Renames the video and says so for a moment. After a failure the box stays, with the reason below it.</summary>
+    private bool TrySaveName(bool confirmAlways = false)
+    {
+        if (_result == null || NameEditor.Visibility != Visibility.Visible)
+            return true;
+        if (NameBox.Text == Path.GetFileNameWithoutExtension(_result) && !confirmAlways)
             return true;
         try
         {
-            ShowFile(RecordingFolder.Rename(_result, NameBox.Text), () => T("Name saved", "Ad kaydedildi"));
-            return true;
+            _result = RecordingFolder.Rename(_result, NameBox.Text);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             NameProblem.Visibility = Visibility.Visible;
             return false;
         }
+        SavedNameText.Text = Path.GetFileName(_result);
+        ShowResultText();
+        NameProblem.Visibility = Visibility.Collapsed;
+        ShowNamePart(NameConfirmation);
+        _confirmation.Start();
+        return true;
     }
 
     private void SetBusy(string message, bool canCancel = false)

@@ -7,6 +7,8 @@ struct Choice: Identifiable, Hashable {
 
 @MainActor
 final class Model: ObservableObject {
+    /// What stands in the place of the file name: the box, for a moment that it was saved, and then the name itself.
+    enum NamePart { case editor, confirmation, saved }
     enum Phase { case idle, starting, recording, finishing, converting }
 
     @Published private(set) var phase = Phase.idle
@@ -24,6 +26,8 @@ final class Model: ObservableObject {
     private var resultMessage: () -> String = { "" }
     @Published var name = ""
     @Published private(set) var nameProblem = false
+    @Published private(set) var namePart = NamePart.editor
+    private var confirmation: Timer?
 
     // While recording
     @Published private(set) var clock = "00:00"
@@ -228,14 +232,20 @@ final class Model: ObservableObject {
         result = video
         resultMessage = message
         updateResultText()
-        name = video.baseName
+        editName()
+    }
+
+    func editName() {
+        confirmation?.invalidate()
+        name = result?.baseName ?? ""
         nameProblem = false
+        namePart = .editor
     }
 
     private func updateResultText() {
         guard let result else { return }
         let size = (try? result.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-        resultText = "\(resultMessage()): \(result.lastPathComponent) (\(String(format: "%.1f", Double(size) / 1_048_576)) MB)"
+        resultText = "\(resultMessage()) (\(String(format: "%.1f", Double(size) / 1_048_576)) MB)"
     }
 
     /// Switches between English and Turkish.
@@ -245,12 +255,20 @@ final class Model: ObservableObject {
         updateResultText()
     }
 
-    func saveName() {
-        guard let result, name != result.baseName else { return }
+    /// Renames the video and says so for a moment. After a failure the box stays, with the reason below it.
+    /// Leaving the box also saves, but an unchanged name is only confirmed when the user asked to save it.
+    func saveName(confirmAlways: Bool = false) {
+        guard let video = result, namePart == .editor, confirmAlways || name != video.baseName else { return }
         do {
-            show(try Videos.rename(result, to: name), { T("Name saved", "Ad kaydedildi") })
+            result = try Videos.rename(video, to: name)
         } catch {
             nameProblem = true
+            return
+        }
+        nameProblem = false
+        namePart = .confirmation
+        confirmation = Timer.scheduledTimer(withTimeInterval: 3, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.namePart = .saved }
         }
     }
 
