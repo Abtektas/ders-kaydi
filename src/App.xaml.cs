@@ -16,7 +16,7 @@ public partial class App : Application
         _singleInstance = new Mutex(true, @"Local\Lectsave", out bool isFirst);
         if (!isFirst)
         {
-            MessageBox.Show(T($"{AppName} is already open.", $"{AppName} zaten açık."), AppName, MessageBoxButton.OK, MessageBoxImage.Information);
+            Message.Show(T($"{AppName} is already open.", $"{AppName} zaten açık."));
             Shutdown();
             return;
         }
@@ -43,5 +43,5 @@ public partial class App : Application
     }
 
     public static void ShowError(string what, string detail) =>
-        MessageBox.Show($"{what}\n\n{T("Details", "Ayrıntı")}: {detail}", AppName, MessageBoxButton.OK, MessageBoxImage.Warning);
+        Message.Show($"{what}\n\n{T("Details", "Ayrıntı")}: {detail}");
 }

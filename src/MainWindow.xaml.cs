@@ -44,10 +44,9 @@ public partial class MainWindow : Window
         base.OnClosing(e);
         if (_conversion != null)
         {
-            var answer = MessageBox.Show(this, T("A video is still being converted. Stop and close the program?", "Dönüştürme sürüyor. Yarıda bırakıp çıkmak istiyor musunuz?"), Title,
-                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            bool stop = Message.Ask(T("A video is still being converted. Stop and close the program?", "Dönüştürme sürüyor. Yarıda bırakıp çıkmak istiyor musunuz?"));
             // Stay open until the partial file is cleaned up. SetIdle closes the window then.
-            _closeWhenIdle = answer == MessageBoxResult.Yes;
+            _closeWhenIdle = stop;
             e.Cancel = _conversion != null;
             if (_closeWhenIdle)
                 _conversion?.Cancel();
@@ -95,8 +94,7 @@ public partial class MainWindow : Window
         string videos = RecordingFolder.Videos;
         Directory.CreateDirectory(videos);
         if (new DriveInfo(Path.GetPathRoot(videos)).AvailableFreeSpace < LowDiskSpace
-            && MessageBox.Show(this, T("The disk is almost full. A long lesson may not fit. Start anyway?", "Bilgisayarda az yer kalmış. Uzun bir ders sığmayabilir. Yine de başlansın mı?"), Title,
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            && !Message.Ask(T("The disk is almost full. A long lesson may not fit. Start anyway?", "Bilgisayarda az yer kalmış. Uzun bir ders sığmayabilir. Yine de başlansın mı?")))
             return;
 
         var microphone = MicrophoneSwitch.IsChecked == true ? MicrophoneList.SelectedItem as Microphone : null;
@@ -183,8 +181,7 @@ public partial class MainWindow : Window
             string question = toH265
                 ? T("This video is in H.264.\n\nMake a smaller H.265 copy?", "Bu video H.264 biçiminde.\n\nDaha az yer kaplayan H.265 kopyası hazırlansın mı?")
                 : T("This video is in H.265.\n\nMake an H.264 copy that plays on every device?", "Bu video H.265 biçiminde.\n\nHer cihazda açılan H.264 kopyası hazırlansın mı?");
-            if (MessageBox.Show(this, question + T(" The original stays.", " Asıl video silinmez."), Title,
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            if (!Message.Ask(question + T(" The original stays.", " Asıl video silinmez."), enterIsYes: true))
                 return;
 
             string output = RecordingFolder.FreeName(Path.Combine(Path.GetDirectoryName(input)!,
