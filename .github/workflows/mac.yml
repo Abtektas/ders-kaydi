@@ -2,6 +2,7 @@ name: Mac
 
 on:
   push:
+    branches: ['**'] # not tags: a release only marks a commit that is tested already
     paths: [mac/**, build/*.sh, build/update.cer, tests/update-files.sh, .github/workflows/mac.yml]
   workflow_dispatch:
 

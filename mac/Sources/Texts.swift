@@ -18,3 +18,9 @@ enum Language: String {
 }
 
 func T(_ english: String, _ turkish: String) -> String { Language.current == .turkish ? turkish : english }
+
+/// Something went wrong, in words for the user.
+struct Problem: LocalizedError {
+    let errorDescription: String?
+    init(_ text: String) { errorDescription = text }
+}

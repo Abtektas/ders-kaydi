@@ -20,11 +20,6 @@ struct Update {
     private static let folderPrefix = ".lectsave-update-"
     private static let app = Bundle.main.bundleURL
 
-    private struct Problem: LocalizedError {
-        let errorDescription: String?
-        init(_ text: String) { errorDescription = text }
-    }
-
     /// Returns nil if this version is the newest.
     static func find() async throws -> Update? {
         try read(String(decoding: await get("\(releases)/latest/download/update.txt"), as: UTF8.self))

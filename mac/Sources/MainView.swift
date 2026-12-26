@@ -46,7 +46,7 @@ struct MainView: View {
             // Ready to type a name over the suggested one.
             if phase == .idle, model.result != nil { DispatchQueue.main.async { editingName = true } }
         }
-        // A typed name counts even without pressing T("Save", "Kaydet").
+        // A typed name counts even without pressing "Save".
         .onChange(of: editingName) { _, editing in if !editing { model.saveName() } }
     }
 

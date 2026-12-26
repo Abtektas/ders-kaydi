@@ -16,18 +16,17 @@
     <AssemblyName>Lectsave</AssemblyName>
     <AssemblyTitle>Lectsave</AssemblyTitle>
     <Product>Lectsave</Product>
-    <Version Condition="'$(Version)' == ''">1.4.0</Version>
+    <Version Condition="'$(Version)' == ''">1.4.1</Version>
     <!-- Where updates come from and whose signature they need. The update test sets its own. -->
     <Releases Condition="'$(Releases)' == ''">https://github.com/Abtektas/lectsave/releases</Releases>
     <UpdateCertificate Condition="'$(UpdateCertificate)' == ''">..\build\update.cer</UpdateCertificate>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" GeneratePathProperty="true" />
-    <PackageReference Include="NAudio.Core" Version="2.2.1" GeneratePathProperty="true" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.3.0" GeneratePathProperty="true" />
+    <PackageReference Include="NAudio.Core" Version="2.3.0" GeneratePathProperty="true" />
     <Reference Include="System.Net.Http" />
     <AssemblyMetadata Include="Releases" Value="$(Releases)" />
     <EmbeddedResource Include="$(UpdateCertificate)" LogicalName="update.cer" />

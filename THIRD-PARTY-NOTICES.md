@@ -10,7 +10,7 @@ FFmpeg is included unmodified and runs as a separate program. This build is lice
 - Build: [gyan.dev "essentials" 9.1](https://github.com/GyanD/codexffmpeg/releases/tag/9.1)
 - Source: [FFmpeg](https://ffmpeg.org/download.html), [x264](https://code.videolan.org/videolan/x264), [x265](https://bitbucket.org/multicoreware/x265_git)
 
-## NAudio 2.2.1
+## NAudio 2.3.0
 
 [NAudio](https://github.com/naudio/NAudio) is licensed under the MIT License.
 
